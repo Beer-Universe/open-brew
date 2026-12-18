@@ -1,826 +1,1088 @@
 {
-  "$schema": "http://json-schema.org/draft-04/schema#",
-  "title": "OpenBrew Recipe",
-  "description": "A well-formed openbrew recipe",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open Brew Recipe 1.0.0 (draft)",
+  "description": "Experimental recipe interchange core. Not an account, batch or device-control format.",
   "type": "object",
   "properties": {
     "openBrewVersion": {
-      "description": "The version of openbrew in format [0-9].[0-9].[0-9]",
-      "type": "string"
+      "const": "1.0.0"
     },
-    "encoding": {
-      "description": "The used encoding. Default is 'utf-8'",
-      "type": "string"
+    "recipeId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
-    "info": {
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "author": {
       "type": "object",
       "properties": {
-        "recipeName": {
-          "description": "The name of your fabulous beer recipe",
-          "type": "string"
-        },
-        "recipeVersion": {
-          "description": "The version of your recipe. Value will be increased automatically, when you update your recipe",
-          "type": "integer"
-        },
-        "beerType": {
-          "description": "The name of your fabulous beer recipe",
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "createDate": {
-          "type": "string"
-        },
-        "changeDate": {
-          "type": "string"
-        },
-        "images": {
-          "type": "array",
-          "items": [
-            {
-              "type": "object",
-              "properties": {
-                "url": {
-                  "type": "string"
-                },
-                "description": {
-                  "type": "array",
-                  "items": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "language": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "language",
-                        "text"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "language": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "language",
-                        "text"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "url"
-              ]
-            }
-          ]
-        },
-        "recipeDescription": {
-          "type": "array",
-          "items": [
-            {
-              "type": "object",
-              "properties": {
-                "language": {
-                  "type": "string"
-                },
-                "text": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "language",
-                "text"
-              ]
-            },
-            {
-              "type": "object",
-              "properties": {
-                "language": {
-                  "type": "string"
-                },
-                "text": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "language",
-                "text"
-              ]
-            }
-          ]
-        },
-        "author": {
-          "type": "object",
-          "properties": {
-            "openBrewHubId": {
-              "type": "integer"
-            },
-            "commercialBrewery": {
-              "type": "boolean"
-            },
-            "breweryName": {
-              "type": "string"
-            },
-            "brewMasterName": {
-              "type": "string"
-            },
-            "breweryUrl": {
-              "type": "string"
-            },
-            "phone": {
-              "type": "string"
-            },
-            "address": {
-              "type": "object",
-              "properties": {
-                "street": {
-                  "type": "string"
-                },
-                "houseNumber": {
-                  "type": "string"
-                },
-                "zip": {
-                  "type": "string"
-                },
-                "city": {
-                  "type": "string"
-                },
-                "federateState": {
-                  "type": "string"
-                },
-                "country": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "required": [
-            "breweryName"
-          ]
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
         }
       },
       "required": [
-        "recipeName",
-        "recipeVersion",
-        "beerType",
-        "recipeDescription",
-        "author"
-      ]
+        "displayName"
+      ],
+      "additionalProperties": false
     },
-    "vitalStatistics": {
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "batch": {
       "type": "object",
       "properties": {
-        "expectedEfficiency": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "integer"
-            },
-            "relativeUnit": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "amount",
-            "relativeUnit"
-          ]
+        "volume": {
+          "$ref": "#/$defs/volume"
         },
-        "expectedOriginalGravity": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "number"
+        "at": {
+          "const": "into_fermenter"
+        }
+      },
+      "required": [
+        "volume",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "mash_in"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "water": {
+                "$ref": "#/$defs/volume"
+              },
+              "waterTemperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
             },
-            "ratioUnit": {
-              "type": "string"
-            }
+            "required": [
+              "kind",
+              "water",
+              "waterTemperature"
+            ],
+            "additionalProperties": false
           },
-          "required": [
-            "amount",
-            "ratioUnit"
-          ]
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "mash_rest"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "duration": {
+                "$ref": "#/$defs/duration"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "temperature",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "sparge"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "water": {
+                "$ref": "#/$defs/volume"
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "water",
+              "temperature"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "first_wort"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "boil"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "duration": {
+                "$ref": "#/$defs/duration"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "whirlpool"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "duration": {
+                "$ref": "#/$defs/duration"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "temperature",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "fermentation"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "duration": {
+                "$ref": "#/$defs/duration"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "temperature",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "conditioning"
+              },
+              "label": {
+                "$ref": "#/$defs/localized"
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature"
+              },
+              "duration": {
+                "$ref": "#/$defs/duration"
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "kind",
+              "temperature",
+              "duration"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "fermentation"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
         },
-        "expectedFinalGravity": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "number"
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "additions": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "fermentable"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              }
             },
-            "ratioUnit": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "amount",
-            "ratioUnit"
-          ]
+            "required": [
+              "additions"
+            ]
+          }
         },
-        "alcoholContent": {
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "additions": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "culture"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "additions"
+            ]
+          }
+        }
+      ]
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "originalGravity": {
           "type": "object",
           "properties": {
-            "amount": {
-              "type": "number"
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1.3
             },
-            "ratioUnit": {
-              "type": "string"
+            "unit": {
+              "enum": [
+                "SG"
+              ]
             }
           },
           "required": [
-            "amount",
-            "ratioUnit"
-          ]
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
         },
-        "PhValue": {
+        "originalExtract": {
           "type": "object",
           "properties": {
-            "amount": {
-              "type": "number"
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
             },
-            "chemicalUnit": {
-              "type": "string"
+            "unit": {
+              "enum": [
+                "°P"
+              ]
             }
           },
           "required": [
-            "amount",
-            "chemicalUnit"
-          ]
-        },
-        "waterAlkalinity": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "number"
-            },
-            "chemicalUnit": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "amount",
-            "chemicalUnit"
-          ]
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
         },
         "bitterness": {
           "type": "object",
           "properties": {
-            "amount": {
-              "type": "integer"
+            "value": {
+              "type": "number",
+              "minimum": 0
             },
-            "tasteUnit": {
-              "type": "string"
+            "unit": {
+              "enum": [
+                "IBU"
+              ]
             }
           },
           "required": [
-            "amount",
-            "tasteUnit"
-          ]
-        },
-        "carbonationLevel": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "integer"
-            },
-            "ratioUnit": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "amount",
-            "ratioUnit"
-          ]
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
         },
         "color": {
           "type": "object",
           "properties": {
-            "amount": {
-              "type": "number"
+            "value": {
+              "type": "number",
+              "minimum": 0
             },
-            "colorUnit": {
-              "type": "string"
+            "unit": {
+              "enum": [
+                "EBC"
+              ]
             }
           },
           "required": [
-            "amount",
-            "colorUnit"
-          ]
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
         },
-        "_comment": {
-          "type": "string"
+        "alcohol": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "unit": {
+              "enum": [
+                "%vol"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
         }
       },
-      "required": [
-        "expectedEfficiency",
-        "expectedOriginalGravity",
-        "alcoholContent",
-        "bitterness",
-        "color"
-      ]
+      "required": [],
+      "additionalProperties": false
     },
-    "brew": {
+    "extensions": {
       "type": "object",
-      "properties": {
-        "mash": {
-          "type": "object",
-          "properties": {
-            "suggestedMashTypeDescription": {
-              "type": "string"
-            },
-            "mashWater": {
-              "type": "object",
-              "properties": {
-                "water": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "integer"
-                    },
-                    "volumeUnit": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "volumeUnit"
-                  ]
-                },
-                "waterTreatment": {
-                  "type": "array",
-                  "items": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string"
-                        },
-                        "amount": {
-                          "type": "number"
-                        },
-                        "volumeUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "amount",
-                        "volumeUnit"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "water"
-              ]
-            },
-            "solids": {
-              "type": "array",
-              "items": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "portion": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "number"
-                        },
-                        "weightUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "weightUnit"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "type",
-                    "portion"
-                  ]
-                }
-              ]
-            },
-            "rests": {
-              "type": "array",
-              "items": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "withStirring": {
-                      "type": "boolean"
-                    },
-                    "targetTemperature": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "integer"
-                        },
-                        "tempUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "tempUnit"
-                      ]
-                    },
-                    "restingTime": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "integer"
-                        },
-                        "timeUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "timeUnit"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "targetTemperature",
-                    "restingTime"
-                  ]
-                }
-              ]
-            }
-          },
-          "required": [
-            "mashWater",
-            "solids",
-            "rests"
-          ]
-        },
-        "lauter": {
-          "type": "object",
-          "properties": {
-            "withStirring": {
-              "type": "boolean"
-            },
-            "restingTime": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "integer"
-                },
-                "timeUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "timeUnit"
-              ]
-            },
-            "spargeWater": {
-              "type": "object",
-              "properties": {
-                "water": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "integer"
-                    },
-                    "volumeUnit": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "volumeUnit"
-                  ]
-                },
-                "waterTreatment": {
-                  "type": "array",
-                  "items": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string"
-                        },
-                        "amount": {
-                          "type": "number"
-                        },
-                        "volumeUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "amount",
-                        "volumeUnit"
-                      ]
-                    }
-                  ]
-                },
-                "targetTemperature": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "integer"
-                    },
-                    "tempUnit": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "tempUnit"
-                  ]
-                }
-              },
-              "required": [
-                "water",
-                "targetTemperature"
-              ]
-            }
-          },
-          "required": [
-            "restingTime",
-            "spargeWater"
-          ]
-        },
-        "boil": {
-          "type": "object",
-          "properties": {
-            "overallBoilTime": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "integer"
-                },
-                "timeUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "timeUnit"
-              ]
-            },
-            "targetTemperature": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "integer"
-                },
-                "tempUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "tempUnit"
-              ]
-            },
-            "hops": {
-              "type": "array",
-              "items": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "alphaAcid": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "number"
-                        },
-                        "chemicalUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "chemicalUnit"
-                      ]
-                    },
-                    "shape": {
-                      "type": "string"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "use": {
-                      "type": "string"
-                    },
-                    "time": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "type": "integer"
-                        },
-                        "timeUnit": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "timeUnit"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "alphaAcid",
-                    "type",
-                    "use",
-                    "time"
-                  ]
-                }
-              ]
-            }
-          },
-          "required": [
-            "overallBoilTime",
-            "hops"
-          ]
-        },
-        "fermentation": {
-          "type": "object",
-          "properties": {
-            "yeast": {
-              "type": "object",
-              "properties": {
-                "yeastName": {
-                  "type": "string"
-                },
-                "yeastType": {
-                  "type": "string"
-                },
-                "yeastAmount": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": "integer"
-                    },
-                    "weightUnit": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "amount",
-                    "weightUnit"
-                  ]
-                },
-                "yeastStarterNeeded": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "yeastName",
-                "yeastType",
-                "yeastAmount"
-              ]
-            },
-            "targetTemperature": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "integer"
-                },
-                "tempUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "tempUnit"
-              ]
-            },
-            "secondaryFermentation": {
-              "type": "object",
-              "properties": {
-                "_comment4": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "_comment4"
-              ]
-            }
-          },
-          "required": [
-            "yeast",
-            "targetTemperature"
-          ]
-        },
-        "matureProcess": {
-          "type": "object",
-          "properties": {
-            "targetTemperature": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "number"
-                },
-                "tempUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "tempUnit"
-              ]
-            },
-            "restingTime": {
-              "type": "object",
-              "properties": {
-                "amount": {
-                  "type": "integer"
-                },
-                "timeUnit": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "amount",
-                "timeUnit"
-              ]
-            },
-            "descriptions": {
-              "type": "array",
-              "items": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "language": {
-                      "type": "string"
-                    },
-                    "text": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "language",
-                    "text"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "language": {
-                      "type": "string"
-                    },
-                    "text": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "language",
-                    "text"
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      },
-      "required": [
-        "mash",
-        "lauter",
-        "boil",
-        "fermentation"
-      ]
+      "propertyNames": {
+        "pattern": "^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$"
+      }
     }
   },
   "required": [
     "openBrewVersion",
-    "encoding",
-    "info",
-    "vitalStatistics",
-    "brew"
-  ]
+    "recipeId",
+    "revision",
+    "name",
+    "batch",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 30,
+      "propertyNames": {
+        "pattern": "^(?:[a-z]{2,3})(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$",
+        "description": "Core language tags: two- or three-letter language, optional script and region. Not full BCP 47."
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 10000
+      }
+    },
+    "volume": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "L",
+            "mL"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "mass": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "kg",
+            "g",
+            "mg"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "temperature": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 130
+        },
+        "unit": {
+          "enum": [
+            "°C"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "duration": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "d"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "addition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fermentable"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "quantity": {
+              "$ref": "#/$defs/mass"
+            },
+            "timing": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_start"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_end"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "alphaAcid": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "unit": {
+                  "enum": [
+                    "%"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "quantity",
+            "timing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "hop"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "quantity": {
+              "$ref": "#/$defs/mass"
+            },
+            "timing": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_start"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_end"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "alphaAcid": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "unit": {
+                  "enum": [
+                    "%"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "quantity",
+            "timing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "culture"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "quantity": {
+              "$ref": "#/$defs/mass"
+            },
+            "timing": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_start"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_end"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "alphaAcid": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "unit": {
+                  "enum": [
+                    "%"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "quantity",
+            "timing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "other"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "quantity": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "unit": {
+                  "enum": [
+                    "kg",
+                    "g",
+                    "mg",
+                    "L",
+                    "mL"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false
+            },
+            "timing": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_start"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "anchor": {
+                      "const": "step_end"
+                    },
+                    "offset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "unit": {
+                          "enum": [
+                            "s",
+                            "min",
+                            "h",
+                            "d"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "unit"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "anchor",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "alphaAcid": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "unit": {
+                  "enum": [
+                    "%"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "quantity",
+            "timing"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
 }

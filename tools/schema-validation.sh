@@ -1,6 +1,5 @@
-#!/bin/bash
-cd "$(dirname "$0")"
-pip install jsonschema
-cd ..
-cd v1.0.0
-jsonschema -i open-brew-1-0-0.example.min.json open-brew-1-0-0.schema.json
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python3 -m unittest discover -s tools -p 'test_open_brew.py' -v
+python3 tools/validate_open_brew.py v1.0.0/*example*.json v1.0.0/*staged-fermentation.json

@@ -1,0 +1,148 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000003",
+  "revision": 1,
+  "name": {
+    "en": "Staged fermentation",
+    "de": "Mehrstufige Gärung"
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "into_fermenter"
+  },
+  "steps": [
+    {
+      "kind": "mash_in",
+      "water": {
+        "value": 15,
+        "unit": "L"
+      },
+      "waterTemperature": {
+        "value": 67,
+        "unit": "°C"
+      },
+      "additions": [
+        {
+          "kind": "fermentable",
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 66,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      }
+    },
+    {
+      "kind": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Perle",
+          "quantity": {
+            "value": 17,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_end",
+            "offset": {
+              "value": 50,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "fermentation",
+      "temperature": {
+        "value": 15,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 5,
+        "unit": "d"
+      },
+      "additions": [
+        {
+          "kind": "culture",
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "fermentation",
+      "temperature": {
+        "value": 19,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 4,
+        "unit": "d"
+      },
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Cascade",
+          "quantity": {
+            "value": 30,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 1,
+              "unit": "d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "conditioning",
+      "temperature": {
+        "value": 3.5,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 8,
+        "unit": "d"
+      }
+    }
+  ]
+}

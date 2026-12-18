@@ -1,300 +1,163 @@
 {
-	"openBrewVersion": "1.0.0",
-	"encoding": "UTF-8",
-	"info": {
-		"recipeName": "Schwabacher Herbstgold Hefeweizen",
-		"recipeVersion": 1,
-		"beerType": "Helles Hefeweizen",
-		"source": "https://openbrewhub.com/recipes/12345",
-		"createDate": "2021-09-11T16:48:13+00:00",
-		"changeDate": "2021-09-11T19:47:27+00:00",
-		"images": [
-			{
-				"url": "https://m.media-amazon.com/images/I/718UOvQlr3L._AC_SL1500_.jpg",
-				"description": [
-					{
-						"language": "en",
-						"text": "This is a great wheat beer"
-					},
-					{
-						"language": "de",
-						"text": "Das ist ein großartiges Weizenbier"
-					}
-				]
-			}
-		],
-		"recipeDescription": [
-			{
-				"language": "en",
-				"text": "This great beer must be brewed with passion. Otherwise it won't taste good."
-			},
-			{
-				"language": "de",
-				"text": "Dieses großartige Bier muss mit Leidenschaft gebraut werden. Sonst schmeckt es nicht gut."
-			}
-		],
-		"author": {
-			"openBrewHubId": 12345,
-			"commercialBrewery": false,
-			"breweryName": "holdmybeer",
-			"brewMasterName": "René Fehlow und Sven Ulrich",
-			"breweryUrl": "http://holdmybeer.de",
-			"phone": "+49 911 123456789",
-			"address": {
-				"street": "Example Street",
-				"houseNumber": "11",
-				"zip": "91126",
-				"city": "Schwabach",
-				"federateState": "Bavaria",
-				"country": "Germany"
-			}
-		}
-	},
-	"vitalStatistics": {
-		"expectedEfficiency": {
-			"amount": 62,
-			"relativeUnit": "percent"
-		},
-		"expectedOriginalGravity": {
-			"amount": 13.85,
-			"ratioUnit": "degreePlato"
-		},
-		"expectedFinalGravity": {
-			"amount": 3.5,
-			"ratioUnit": "degreePlato"
-		},
-		"alcoholContent": {
-			"amount": 6.3,
-			"ratioUnit": "volumePercent"
-		},
-		"PhValue": {
-			"amount": 4.31,
-			"chemicalUnit": "ph"
-		},
-		"waterAlkalinity": {
-			"amount": 1.1,
-			"chemicalUnit": "dh"
-		},
-		"bitterness": {
-			"amount": 15,
-			"tasteUnit": "ibu"
-		},
-		"carbonationLevel": {
-			"amount": 5,
-			"ratioUnit": "gramsPerLiter"
-		},
-		"color": {
-			"amount": 11.3,
-			"colorUnit": "ebc"
-		},
-		"_comment": "Further stuff needed here?"
-	},
-	"brew": {
-		"mash": {
-			"suggestedMashTypeDescription": "Basic Infusion Mash",
-			"mashWater": {
-				"water": {
-					"amount": 23,
-					"volumeUnit": "liter"
-				},
-				"waterTreatment": [
-					{
-						"type": "Milchsäure",
-						"amount": 11.0,
-						"volumeUnit": "milliliter"
-					}
-				]
-			},
-			"solids": [
-				{
-					"name": "Weizenmalz",
-					"type": "grain",
-					"portion": {
-						"amount": 2250.0,
-						"weightUnit": "grams"
-					}
-				},
-				{
-					"name": "Pilsener Malz",
-					"type": "grain",
-					"portion": {
-						"amount": 2750.0,
-						"weightUnit": "grams"
-					}
-				},
-				{
-					"name": "Karamell Malz",
-					"type": "grain",
-					"portion": {
-						"amount": 200.0,
-						"weightUnit": "grams"
-					}
-				}
-			],
-			"rests": [
-				{
-					"name": "Einmaischen",
-					"withStirring": true,
-					"targetTemperature": {
-						"amount": 47,
-						"tempUnit": "celsius"
-					},
-					"restingTime": {
-						"amount": 2,
-						"timeUnit": "minutes"
-					}
-				},
-				{
-					"name": "Maltoserast",
-					"withStirring": true,
-					"targetTemperature": {
-						"amount": 62,
-						"tempUnit": "celsius"
-					},
-					"restingTime": {
-						"amount": 20,
-						"timeUnit": "minutes"
-					}
-				},
-				{
-					"name": "Verzuckerungsrast 1",
-					"withStirring": true,
-					"targetTemperature": {
-						"amount": 68,
-						"tempUnit": "celsius"
-					},
-					"restingTime": {
-						"amount": 25,
-						"timeUnit": "minutes"
-					}
-				},
-				{
-					"name": "Verzuckerungsrast 2",
-					"withStirring": true,
-					"targetTemperature": {
-						"amount": 72,
-						"tempUnit": "celsius"
-					},
-					"restingTime": {
-						"amount": 30,
-						"timeUnit": "minutes"
-					}
-				},
-				{
-					"name": "Abmaischen",
-					"withStirring": true,
-					"targetTemperature": {
-						"amount": 80,
-						"tempUnit": "celsius"
-					},
-					"restingTime": {
-						"amount": 1,
-						"timeUnit": "minutes"
-					}
-				}
-			]
-		},
-		"lauter": {
-			"withStirring": false,
-			"restingTime": {
-				"amount": 20,
-				"timeUnit": "minutes"
-			},
-			"spargeWater": {
-				"water": {
-					"amount": 23,
-					"volumeUnit": "liter"
-				},
-				"waterTreatment": [
-					{
-						"type": "Milchsäure",
-						"amount": 11.0,
-						"volumeUnit": "milliliter"
-					}
-				],
-				"targetTemperature": {
-					"amount": 80,
-					"tempUnit": "celsius"
-				}
-			}
-		},
-		"boil": {
-			"overallBoilTime": {
-				"amount": 90,
-				"timeUnit": "minutes"
-			},
-			"targetTemperature": {
-				"amount": 100,
-				"tempUnit": "celsius"
-			},
-			"hops": [
-				{
-					"name": "Hallertau Magnum",
-					"alphaAcid": {
-						"amount": 12.1,
-						"chemicalUnit": "alphaAcid"
-					},
-					"shape": "pellet",
-					"type": "bitter",
-					"use": "boil",
-					"time": {
-						"amount": 10,
-						"timeUnit": "minutes"
-					}
-				},
-				{
-					"name": "Hallertau Saphir",
-					"alphaAcid": {
-						"amount": 4.1,
-						"chemicalUnit": "alphaAcid"
-					},
-					"shape": "pellet",
-					"type": "aroma",
-					"use": "boil",
-					"time": {
-						"amount": 10,
-						"timeUnit": "minutes"
-					}
-				}
-			]
-		},
-		"fermentation": {
-			"yeast": {
-				"yeastName": "Safale WB-06",
-				"yeastType": "top-fermented",
-				"yeastAmount": {
-					"amount": 11,
-					"weightUnit": "grams"
-				},
-				"yeastStarterNeeded": true
-			},
-			"targetTemperature": {
-				"amount": 19,
-				"tempUnit": "celsius"
-			},
-			"secondaryFermentation": {
-				"_comment4": "Add stuff for this!"
-			}
-		},
-		"matureProcess": {
-			"targetTemperature": {
-				"amount": 2.5,
-				"tempUnit": "celsius"
-			},
-			"restingTime": {
-				"amount": 4,
-				"timeUnit": "week"
-			},
-			"descriptions": [
-				{
-					"language": "en",
-					"text": "A longer mature time will bring better results"
-				},
-				{
-					"language": "de",
-					"text": "Längere Reifezeit bringt hier auch bessere Ergebnisse."
-				}
-			]
-		}
-	}
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000002",
+  "revision": 1,
+  "name": {
+    "en": "First wort and whirlpool",
+    "de": "Vorderwürze und Whirlpool"
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "into_fermenter"
+  },
+  "steps": [
+    {
+      "kind": "mash_in",
+      "water": {
+        "value": 17,
+        "unit": "L"
+      },
+      "waterTemperature": {
+        "value": 53.3,
+        "unit": "°C"
+      },
+      "additions": [
+        {
+          "kind": "fermentable",
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 50.3,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "min"
+      }
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 64.5,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 50,
+        "unit": "min"
+      }
+    },
+    {
+      "kind": "sparge",
+      "water": {
+        "value": 13.6,
+        "unit": "L"
+      },
+      "temperature": {
+        "value": 76.5,
+        "unit": "°C"
+      }
+    },
+    {
+      "kind": "first_wort",
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Hallertau",
+          "quantity": {
+            "value": 16,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "additions": []
+    },
+    {
+      "kind": "whirlpool",
+      "temperature": {
+        "value": 78.5,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 20,
+        "unit": "min"
+      },
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Hallertau",
+          "quantity": {
+            "value": 25,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 2,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "fermentation",
+      "temperature": {
+        "value": 18,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 9,
+        "unit": "d"
+      },
+      "additions": [
+        {
+          "kind": "culture",
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    }
+  ]
 }

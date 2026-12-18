@@ -1,0 +1,26 @@
+# Open Brew recipe contract 1.0.0 · draft
+
+Use UTF-8 JSON. The schema and the documented semantic rules are normative for this draft. Examples are synthetic fixtures, not published recipes or a claim that the resulting beer will match a style.
+
+## Identity and quantities
+
+- `openBrewVersion` identifies the format, not a recipe revision. `recipeId` is a stable UUID and `revision` is a positive, increasing integer. The Hub may add its own ownership, privacy and ratings in a separate data model.
+- `name`, optional `description` and step labels map a constrained subset of BCP 47 tags to text (e.g. `en`, `de-DE`, `zh-Hant`). Broader tags are not yet part of the core. Optional timestamps use RFC 3339 with uppercase T/Z, a required offset and no leap seconds; author is an optional display name, not contact details.
+- A quantity is `{"value": 13.6, "unit": "L"}`. Case and unit are explicit and checked per dimension. Fractional values are allowed. The required target batch volume is liquid **into the fermenter**, not boil volume or volume bottled. Optional statistics are planned targets, not measurements.
+- The core does not automatically scale a recipe or adjust hop utilization or equipment losses. Such calculations need a separate model.
+
+## Process
+
+Steps are in process order: `mash_in`, `mash_rest`, `sparge`, `first_wort`, `boil`, `whirlpool`, `fermentation`, then `conditioning`. Phases may be omitted and repeated consecutively; at least one fermentation stage, fermentable addition and culture addition are required. The core is limited to this linear process; decoction branches and equipment control are not represented. Strike-water temperature is separate from the first rest.
+
+Additions belong to a step and require an identity (type and name), a quantity and a timing. `step_start` means **after** the start by the offset; `step_end` means **before** the end by the offset. Offsets must not exceed the step duration. An untimed step accepts only `step_start` with zero offset. First-wort hops go on the `first_wort` step, whirlpool hops on `whirlpool`, and dry hops on the appropriate fermentation step. An earlier 1.0 draft used different fields: detect it and request missing quantities instead of fabricating them.
+
+## Conversion contract (for adapters)
+
+Adapters are not implemented here. A converter must report a structured diagnostic per omission or approximation, including `code`, severity, source JSON Pointer, target format and a human-readable explanation. A missing required value or an unsupported core step that changes how the beer is brewed blocks a ready-to-brew export; a display-only metadata omission can be informational. No forward-looking capability for BeerXML, BeerJSON, Brewfather or MySpeidel is inferred without roundtrip tests against those clients.
+
+Namespaced extension keys such as `org.example.water` may hold extra JSON. A native reader should carry unknown extensions through unchanged when re-saving; do not treat them as executable instructions. Cross-format export must report when an extension cannot be preserved.
+
+## Versioning
+
+1.0.0 is still a draft, so history identifies changes between today’s revisions. Do not advertise a stable 1.0.0 release yet. Once the first stable version ships, incompatible structural or semantic changes require a major version; backward-compatible additions require a minor version; corrections that do not alter the accepted wire contract are patches. Tie published schemas to immutable tags and test supported migrations explicitly.

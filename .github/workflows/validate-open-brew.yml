@@ -1,0 +1,25 @@
+name: Validate Open Brew
+on:
+  push:
+    branches: ['draft/open-brew-1.0-core']
+  pull_request:
+    paths:
+      - 'v1.0.0/**'
+      - 'tools/**'
+      - 'requirements-dev.txt'
+      - '.github/workflows/validate-open-brew.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install -r requirements-dev.txt
+          bash tools/schema-validation.sh
