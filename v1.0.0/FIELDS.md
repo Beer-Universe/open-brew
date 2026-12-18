@@ -1,0 +1,47 @@
+# Open Brew 1.0.0 field reference (draft)
+
+[Schema](open-brew-1-0-0.schema.json) · [process and validation rules](README.md) · [complete example](open-brew-1-0-0.example.json).
+
+The schema is authoritative for allowed fields in each object, required fields and numeric bounds. Optional values are omitted, not filled with zero. Quantities use `{"value": 13.6, "unit": "L"}`. `batch.at` is always `into_fermenter`. Recipe metadata lives at the root; process fields belong under `steps[]`, ingredient fields under `steps[].additions[]`, and estimated outcomes under `targets`.
+
+| Field | Meaning | Unit (where applicable) |
+| --- | --- | --- |
+| `openBrewVersion` | Wire-format version; separate from the recipe revision. | — |
+| `recipeId` | Stable recipe UUID. | — |
+| `revision` | Positive revision number of this recipe. | — |
+| `name` | Localized recipe title. | — |
+| `description` | Localized recipe or process-step text. Descriptive only. | — |
+| `author` | Optional portable display attribution. | — |
+| `displayName` | Author display name; not a contact or account identifier. | — |
+| `createdAt` | Optional creation timestamp with offset. | — |
+| `updatedAt` | Optional update timestamp with offset. | — |
+| `batch` | Planned batch volume at the documented process point. | — |
+| `volume` | Liquid volume, not mass. | L, mL |
+| `at` | Required process point for the planned batch volume. | — |
+| `steps` | Ordered recipe process. Array order is significant. | — |
+| `targets` | Optional planned outcome estimates, not actual batch measurements. | — |
+| `extensions` | Namespaced JSON data outside the core contract. | — |
+| `originalGravity` | Planned original gravity. | SG |
+| `originalExtract` | Planned original extract. | °P |
+| `bitterness` | Planned bitterness. | IBU |
+| `color` | Color of this material or target, as specified by the enclosing field. | EBC |
+| `alcohol` | Planned alcohol by volume. | %vol |
+| `kind` | Discriminator identifying the process step or addition type. | — |
+| `label` | Short localized display label. | — |
+| `water` | Volume of water added during this step, not total liquor. | L, mL |
+| `waterTemperature` | Temperature of the strike water, before mixing. | °C |
+| `temperature` | Target temperature for this phase. | °C |
+| `duration` | Elapsed duration; refer to the enclosing object for its start anchor. | s, min, h, d; hot contact: s, min, h |
+| `additions` | Ingredients added during this step. | — |
+| `quantity` | Physical amount of the ingredient; the unit determines its dimension. | kg/g/mg or L/mL, depending on addition kind |
+| `timing` | Addition timing relative to the containing step. | — |
+| `anchor` | Use step_start for elapsed time or step_end for time remaining. | — |
+| `offset` | Non-negative offset relative to the specified step anchor. | s, min, h, d |
+| `alphaAcid` | Alpha-acid mass percentage of a hop if known. | % |
+| `value` | Numeric amount in the indicated unit. | — |
+| `unit` | Unit symbol; case-sensitive and dimension-specific. | — |
+| `postBoilHopContact` | Planned hot-wort contact of hops already present at the end of the final boil; not a whirlpool duration or an IBU formula. | — |
+| `endTemperature` | Optional wort temperature at the end of the stated contact interval. | °C |
+| `maltColor` | Color of this fermentable malt in EBC, not the finished beer color. | EBC |
+
+Examples: `description: {"en": "Cool before adding more hops."}` on a step; `maltColor: {"value": 5.5, "unit": "EBC"}` on a fermentable malt. `postBoilHopContact.duration: {"value": 12, "unit": "min"}` is measured from flameout, not added to a separate whirlpool duration.

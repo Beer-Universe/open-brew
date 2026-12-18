@@ -38,6 +38,10 @@
               "value": 0,
               "unit": "min"
             }
+          },
+          "maltColor": {
+            "value": 5.5,
+            "unit": "EBC"
           }
         }
       ]
@@ -51,6 +55,10 @@
       "duration": {
         "value": 10,
         "unit": "min"
+      },
+      "description": {
+        "en": "Hold this rest before raising the temperature.",
+        "de": "Diese Rast halten, dann weiter aufheizen."
       }
     },
     {
@@ -159,5 +167,15 @@
         }
       ]
     }
-  ]
+  ],
+  "postBoilHopContact": {
+    "duration": {
+      "value": 12,
+      "unit": "min"
+    },
+    "endTemperature": {
+      "value": 78.5,
+      "unit": "°C"
+    }
+  }
 }

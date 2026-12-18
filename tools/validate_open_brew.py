@@ -76,6 +76,8 @@ def validate(recipe):
     if errors:
         return sorted(errors, key=lambda e: (e["path"], e["message"]))
 
+    if "postBoilHopContact" in recipe and not any(step["kind"] == "boil" for step in recipe["steps"]):
+        errors.append(issue("post_boil_without_boil", ["postBoilHopContact"], "Post-boil contact needs a boil step."))
     prior = -1
     for i, step in enumerate(recipe["steps"]):
         kind = step["kind"]

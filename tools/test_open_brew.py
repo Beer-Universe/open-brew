@@ -81,5 +81,44 @@ class RecipeContract(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     read_json(file)
 
+    def test_hot_contact_without_whirlpool_and_explicit_zero(self):
+        self.sample["steps"] = [s for s in self.sample["steps"] if s["kind"] != "whirlpool"]
+        self.assertEqual(validate(self.sample), [])
+        self.sample["postBoilHopContact"]["duration"]["value"] = 0
+        self.assertEqual(validate(self.sample), [])
+        self.sample["postBoilHopContact"]["duration"]["value"] = -1
+        self.assertTrue(any(e["path"] == "/postBoilHopContact/duration/value" for e in validate(self.sample)))
+
+    def test_hot_contact_requires_a_boil_and_valid_temperature(self):
+        data = deepcopy(self.sample)
+        data["steps"] = [s for s in data["steps"] if s["kind"] != "boil"]
+        self.assertIn("post_boil_without_boil", [e["code"] for e in validate(data)])
+        self.sample["postBoilHopContact"]["endTemperature"]["unit"] = "°F"
+        self.assertTrue(any(e["path"].startswith("/postBoilHopContact/endTemperature/") for e in validate(self.sample)))
+
+    def test_step_description_and_optional_malt_color(self):
+        self.assertEqual(validate(self.sample), [])
+        data = deepcopy(self.sample)
+        data["steps"][1]["description"] = "This must be a language map."
+        self.assertTrue(any(e["path"] == "/steps/1/description" for e in validate(data)))
+        self.sample["steps"][0]["additions"][0]["maltColor"]["unit"] = "SRM"
+        self.assertTrue(any(e["path"].startswith("/steps/0/additions/0/maltColor/") for e in validate(self.sample)))
+
+    def test_field_reference_covers_all_schema_fields(self):
+        def fields(node):
+            if isinstance(node, dict):
+                for name, spec in node.get("properties", {}).items():
+                    yield name, spec.get("description")
+                for child in node.values():
+                    yield from fields(child)
+            elif isinstance(node, list):
+                for child in node:
+                    yield from fields(child)
+        doc = (BASE / "FIELDS.md").read_text(encoding="utf-8")
+        for name, description in set(fields(read_json(BASE / "open-brew-1-0-0.schema.json"))):
+            with self.subTest(field=name):
+                self.assertTrue(description)
+                self.assertIn(f"`{name}`", doc)
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,22 +5,27 @@
   "type": "object",
   "properties": {
     "openBrewVersion": {
-      "const": "1.0.0"
+      "const": "1.0.0",
+      "description": "Wire-format version; separate from the recipe revision."
     },
     "recipeId": {
       "type": "string",
       "format": "uuid",
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Stable recipe UUID."
     },
     "revision": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "description": "Positive revision number of this recipe."
     },
     "name": {
-      "$ref": "#/$defs/localized"
+      "$ref": "#/$defs/localized",
+      "description": "Localized recipe title."
     },
     "description": {
-      "$ref": "#/$defs/localized"
+      "$ref": "#/$defs/localized",
+      "description": "Localized recipe or process-step text. Descriptive only."
     },
     "author": {
       "type": "object",
@@ -29,37 +34,44 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160,
-          "pattern": "\\S"
+          "pattern": "\\S",
+          "description": "Author display name; not a contact or account identifier."
         }
       },
       "required": [
         "displayName"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Optional portable display attribution."
     },
     "createdAt": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "description": "Optional creation timestamp with offset."
     },
     "updatedAt": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "description": "Optional update timestamp with offset."
     },
     "batch": {
       "type": "object",
       "properties": {
         "volume": {
-          "$ref": "#/$defs/volume"
+          "$ref": "#/$defs/volume",
+          "description": "Liquid volume, not mass."
         },
         "at": {
-          "const": "into_fermenter"
+          "const": "into_fermenter",
+          "description": "Required process point for the planned batch volume."
         }
       },
       "required": [
         "volume",
         "at"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Planned batch volume at the documented process point."
     },
     "steps": {
       "type": "array",
@@ -69,16 +81,20 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "mash_in"
+                "const": "mash_in",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "water": {
-                "$ref": "#/$defs/volume"
+                "$ref": "#/$defs/volume",
+                "description": "Volume of water added during this step, not total liquor."
               },
               "waterTemperature": {
-                "$ref": "#/$defs/temperature"
+                "$ref": "#/$defs/temperature",
+                "description": "Temperature of the strike water, before mixing."
               },
               "additions": {
                 "type": "array",
@@ -86,7 +102,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -100,16 +121,20 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "mash_rest"
+                "const": "mash_rest",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "temperature": {
-                "$ref": "#/$defs/temperature"
+                "$ref": "#/$defs/temperature",
+                "description": "Target temperature for this phase."
               },
               "duration": {
-                "$ref": "#/$defs/duration"
+                "$ref": "#/$defs/duration",
+                "description": "Elapsed duration; refer to the enclosing object for its start anchor."
               },
               "additions": {
                 "type": "array",
@@ -117,7 +142,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -131,16 +161,20 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "sparge"
+                "const": "sparge",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "water": {
-                "$ref": "#/$defs/volume"
+                "$ref": "#/$defs/volume",
+                "description": "Volume of water added during this step, not total liquor."
               },
               "temperature": {
-                "$ref": "#/$defs/temperature"
+                "$ref": "#/$defs/temperature",
+                "description": "Target temperature for this phase."
               },
               "additions": {
                 "type": "array",
@@ -148,7 +182,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -162,10 +201,12 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "first_wort"
+                "const": "first_wort",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "additions": {
                 "type": "array",
@@ -173,7 +214,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -185,13 +231,16 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "boil"
+                "const": "boil",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "duration": {
-                "$ref": "#/$defs/duration"
+                "$ref": "#/$defs/duration",
+                "description": "Elapsed duration; refer to the enclosing object for its start anchor."
               },
               "additions": {
                 "type": "array",
@@ -199,7 +248,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -212,16 +266,20 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "whirlpool"
+                "const": "whirlpool",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "temperature": {
-                "$ref": "#/$defs/temperature"
+                "$ref": "#/$defs/temperature",
+                "description": "Target temperature for this phase."
               },
               "duration": {
-                "$ref": "#/$defs/duration"
+                "$ref": "#/$defs/duration",
+                "description": "Elapsed duration; refer to the enclosing object for its start anchor."
               },
               "additions": {
                 "type": "array",
@@ -229,38 +287,12 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
-              }
-            },
-            "required": [
-              "kind",
-              "temperature",
-              "duration"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "const": "fermentation"
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
               },
-              "label": {
-                "$ref": "#/$defs/localized"
-              },
-              "temperature": {
-                "$ref": "#/$defs/temperature"
-              },
-              "duration": {
-                "$ref": "#/$defs/duration"
-              },
-              "additions": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/addition"
-                },
-                "minItems": 0,
-                "maxItems": 100
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -274,16 +306,20 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "conditioning"
+                "const": "fermentation",
+                "description": "Discriminator identifying the process step or addition type."
               },
               "label": {
-                "$ref": "#/$defs/localized"
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
               },
               "temperature": {
-                "$ref": "#/$defs/temperature"
+                "$ref": "#/$defs/temperature",
+                "description": "Target temperature for this phase."
               },
               "duration": {
-                "$ref": "#/$defs/duration"
+                "$ref": "#/$defs/duration",
+                "description": "Elapsed duration; refer to the enclosing object for its start anchor."
               },
               "additions": {
                 "type": "array",
@@ -291,7 +327,52 @@
                   "$ref": "#/$defs/addition"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
+              }
+            },
+            "required": [
+              "kind",
+              "temperature",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "conditioning",
+                "description": "Discriminator identifying the process step or addition type."
+              },
+              "label": {
+                "$ref": "#/$defs/localized",
+                "description": "Short localized display label."
+              },
+              "temperature": {
+                "$ref": "#/$defs/temperature",
+                "description": "Target temperature for this phase."
+              },
+              "duration": {
+                "$ref": "#/$defs/duration",
+                "description": "Elapsed duration; refer to the enclosing object for its start anchor."
+              },
+              "additions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/addition"
+                },
+                "minItems": 0,
+                "maxItems": 100,
+                "description": "Ingredients added during this step."
+              },
+              "description": {
+                "$ref": "#/$defs/localized",
+                "description": "Localized recipe or process-step text. Descriptive only."
               }
             },
             "required": [
@@ -311,7 +392,8 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "fermentation"
+                "const": "fermentation",
+                "description": "Discriminator identifying the process step or addition type."
               }
             },
             "required": [
@@ -329,13 +411,15 @@
                   "type": "object",
                   "properties": {
                     "kind": {
-                      "const": "fermentable"
+                      "const": "fermentable",
+                      "description": "Discriminator identifying the process step or addition type."
                     }
                   },
                   "required": [
                     "kind"
                   ]
-                }
+                },
+                "description": "Ingredients added during this step."
               }
             },
             "required": [
@@ -353,13 +437,15 @@
                   "type": "object",
                   "properties": {
                     "kind": {
-                      "const": "culture"
+                      "const": "culture",
+                      "description": "Discriminator identifying the process step or addition type."
                     }
                   },
                   "required": [
                     "kind"
                   ]
-                }
+                },
+                "description": "Ingredients added during this step."
               }
             },
             "required": [
@@ -367,7 +453,8 @@
             ]
           }
         }
-      ]
+      ],
+      "description": "Ordered recipe process. Array order is significant."
     },
     "targets": {
       "type": "object",
@@ -378,19 +465,22 @@
             "value": {
               "type": "number",
               "minimum": 1,
-              "maximum": 1.3
+              "maximum": 1.3,
+              "description": "Numeric amount in the indicated unit."
             },
             "unit": {
               "enum": [
                 "SG"
-              ]
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
             }
           },
           "required": [
             "value",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Planned original gravity."
         },
         "originalExtract": {
           "type": "object",
@@ -398,57 +488,66 @@
             "value": {
               "type": "number",
               "minimum": 0,
-              "maximum": 60
+              "maximum": 60,
+              "description": "Numeric amount in the indicated unit."
             },
             "unit": {
               "enum": [
                 "°P"
-              ]
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
             }
           },
           "required": [
             "value",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Planned original extract."
         },
         "bitterness": {
           "type": "object",
           "properties": {
             "value": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
             },
             "unit": {
               "enum": [
                 "IBU"
-              ]
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
             }
           },
           "required": [
             "value",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Planned bitterness."
         },
         "color": {
           "type": "object",
           "properties": {
             "value": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
             },
             "unit": {
               "enum": [
                 "EBC"
-              ]
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
             }
           },
           "required": [
             "value",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Color of this material or target, as specified by the enclosing field."
         },
         "alcohol": {
           "type": "object",
@@ -456,29 +555,89 @@
             "value": {
               "type": "number",
               "minimum": 0,
-              "maximum": 100
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
             },
             "unit": {
               "enum": [
                 "%vol"
-              ]
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
             }
           },
           "required": [
             "value",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Planned alcohol by volume."
         }
       },
       "required": [],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Optional planned outcome estimates, not actual batch measurements."
     },
     "extensions": {
       "type": "object",
       "propertyNames": {
         "pattern": "^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$"
-      }
+      },
+      "description": "Namespaced JSON data outside the core contract."
+    },
+    "postBoilHopContact": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "s",
+                "min",
+                "h"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Elapsed duration; refer to the enclosing object for its start anchor."
+        },
+        "endTemperature": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "const": "°C",
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Optional wort temperature at the end of the stated contact interval."
+        }
+      },
+      "required": [
+        "duration"
+      ],
+      "additionalProperties": false,
+      "description": "Planned hot-wort contact of hops already present at the end of the final boil; not a whirlpool duration or an IBU formula."
     }
   },
   "required": [
@@ -510,13 +669,15 @@
       "properties": {
         "value": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
         },
         "unit": {
           "enum": [
             "L",
             "mL"
-          ]
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
         }
       },
       "required": [
@@ -530,14 +691,16 @@
       "properties": {
         "value": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
         },
         "unit": {
           "enum": [
             "kg",
             "g",
             "mg"
-          ]
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
         }
       },
       "required": [
@@ -552,12 +715,14 @@
         "value": {
           "type": "number",
           "minimum": -30,
-          "maximum": 130
+          "maximum": 130,
+          "description": "Numeric amount in the indicated unit."
         },
         "unit": {
           "enum": [
             "°C"
-          ]
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
         }
       },
       "required": [
@@ -571,7 +736,8 @@
       "properties": {
         "value": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
         },
         "unit": {
           "enum": [
@@ -579,7 +745,8 @@
             "min",
             "h",
             "d"
-          ]
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
         }
       },
       "required": [
@@ -594,16 +761,19 @@
           "type": "object",
           "properties": {
             "kind": {
-              "const": "fermentable"
+              "const": "fermentable",
+              "description": "Discriminator identifying the process step or addition type."
             },
             "name": {
               "type": "string",
               "minLength": 1,
               "maxLength": 160,
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "description": "Localized recipe title."
             },
             "quantity": {
-              "$ref": "#/$defs/mass"
+              "$ref": "#/$defs/mass",
+              "description": "Physical amount of the ingredient; the unit determines its dimension."
             },
             "timing": {
               "oneOf": [
@@ -611,14 +781,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_start"
+                      "const": "step_start",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -626,14 +798,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -646,14 +820,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_end"
+                      "const": "step_end",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -661,14 +837,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -677,7 +855,8 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "Addition timing relative to the containing step."
             },
             "alphaAcid": {
               "type": "object",
@@ -685,19 +864,42 @@
                 "value": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 100
+                  "maximum": 100,
+                  "description": "Numeric amount in the indicated unit."
                 },
                 "unit": {
                   "enum": [
                     "%"
-                  ]
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
                 }
               },
               "required": [
                 "value",
                 "unit"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Alpha-acid mass percentage of a hop if known."
+            },
+            "maltColor": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Numeric amount in the indicated unit."
+                },
+                "unit": {
+                  "const": "EBC",
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false,
+              "description": "Color of this fermentable malt in EBC, not the finished beer color."
             }
           },
           "required": [
@@ -712,16 +914,19 @@
           "type": "object",
           "properties": {
             "kind": {
-              "const": "hop"
+              "const": "hop",
+              "description": "Discriminator identifying the process step or addition type."
             },
             "name": {
               "type": "string",
               "minLength": 1,
               "maxLength": 160,
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "description": "Localized recipe title."
             },
             "quantity": {
-              "$ref": "#/$defs/mass"
+              "$ref": "#/$defs/mass",
+              "description": "Physical amount of the ingredient; the unit determines its dimension."
             },
             "timing": {
               "oneOf": [
@@ -729,14 +934,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_start"
+                      "const": "step_start",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -744,14 +951,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -764,14 +973,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_end"
+                      "const": "step_end",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -779,14 +990,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -795,7 +1008,8 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "Addition timing relative to the containing step."
             },
             "alphaAcid": {
               "type": "object",
@@ -803,19 +1017,22 @@
                 "value": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 100
+                  "maximum": 100,
+                  "description": "Numeric amount in the indicated unit."
                 },
                 "unit": {
                   "enum": [
                     "%"
-                  ]
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
                 }
               },
               "required": [
                 "value",
                 "unit"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Alpha-acid mass percentage of a hop if known."
             }
           },
           "required": [
@@ -830,13 +1047,15 @@
           "type": "object",
           "properties": {
             "kind": {
-              "const": "culture"
+              "const": "culture",
+              "description": "Discriminator identifying the process step or addition type."
             },
             "name": {
               "type": "string",
               "minLength": 1,
               "maxLength": 160,
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "description": "Localized recipe title."
             },
             "quantity": {
               "oneOf": [
@@ -846,7 +1065,8 @@
                 {
                   "$ref": "#/$defs/volume"
                 }
-              ]
+              ],
+              "description": "Physical amount of the ingredient; the unit determines its dimension."
             },
             "timing": {
               "oneOf": [
@@ -854,14 +1074,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_start"
+                      "const": "step_start",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -869,14 +1091,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -889,14 +1113,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_end"
+                      "const": "step_end",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -904,14 +1130,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -920,7 +1148,8 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "Addition timing relative to the containing step."
             },
             "alphaAcid": {
               "type": "object",
@@ -928,19 +1157,22 @@
                 "value": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 100
+                  "maximum": 100,
+                  "description": "Numeric amount in the indicated unit."
                 },
                 "unit": {
                   "enum": [
                     "%"
-                  ]
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
                 }
               },
               "required": [
                 "value",
                 "unit"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Alpha-acid mass percentage of a hop if known."
             }
           },
           "required": [
@@ -955,20 +1187,23 @@
           "type": "object",
           "properties": {
             "kind": {
-              "const": "other"
+              "const": "other",
+              "description": "Discriminator identifying the process step or addition type."
             },
             "name": {
               "type": "string",
               "minLength": 1,
               "maxLength": 160,
-              "pattern": "\\S"
+              "pattern": "\\S",
+              "description": "Localized recipe title."
             },
             "quantity": {
               "type": "object",
               "properties": {
                 "value": {
                   "type": "number",
-                  "exclusiveMinimum": 0
+                  "exclusiveMinimum": 0,
+                  "description": "Numeric amount in the indicated unit."
                 },
                 "unit": {
                   "enum": [
@@ -977,14 +1212,16 @@
                     "mg",
                     "L",
                     "mL"
-                  ]
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
                 }
               },
               "required": [
                 "value",
                 "unit"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Physical amount of the ingredient; the unit determines its dimension."
             },
             "timing": {
               "oneOf": [
@@ -992,14 +1229,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_start"
+                      "const": "step_start",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -1007,14 +1246,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -1027,14 +1268,16 @@
                   "type": "object",
                   "properties": {
                     "anchor": {
-                      "const": "step_end"
+                      "const": "step_end",
+                      "description": "Use step_start for elapsed time or step_end for time remaining."
                     },
                     "offset": {
                       "type": "object",
                       "properties": {
                         "value": {
                           "type": "number",
-                          "minimum": 0
+                          "minimum": 0,
+                          "description": "Numeric amount in the indicated unit."
                         },
                         "unit": {
                           "enum": [
@@ -1042,14 +1285,16 @@
                             "min",
                             "h",
                             "d"
-                          ]
+                          ],
+                          "description": "Unit symbol; case-sensitive and dimension-specific."
                         }
                       },
                       "required": [
                         "value",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "description": "Non-negative offset relative to the specified step anchor."
                     }
                   },
                   "required": [
@@ -1058,7 +1303,8 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "Addition timing relative to the containing step."
             },
             "alphaAcid": {
               "type": "object",
@@ -1066,19 +1312,22 @@
                 "value": {
                   "type": "number",
                   "minimum": 0,
-                  "maximum": 100
+                  "maximum": 100,
+                  "description": "Numeric amount in the indicated unit."
                 },
                 "unit": {
                   "enum": [
                     "%"
-                  ]
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
                 }
               },
               "required": [
                 "value",
                 "unit"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "Alpha-acid mass percentage of a hop if known."
             }
           },
           "required": [
