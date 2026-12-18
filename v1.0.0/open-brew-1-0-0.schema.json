@@ -839,7 +839,14 @@
               "pattern": "\\S"
             },
             "quantity": {
-              "$ref": "#/$defs/mass"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/mass"
+                },
+                {
+                  "$ref": "#/$defs/volume"
+                }
+              ]
             },
             "timing": {
               "oneOf": [

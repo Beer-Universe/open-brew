@@ -69,6 +69,10 @@ class RecipeContract(unittest.TestCase):
                     step["additions"] = [a for a in step["additions"] if a["kind"] != kind]
             self.assertTrue(validate(data))
 
+    def test_liquid_culture_is_a_volume_not_an_estimated_weight(self):
+        self.sample["steps"][-1]["additions"][0]["quantity"] = {"value": 0.125, "unit": "L"}
+        self.assertEqual(validate(self.sample), [])
+
     def test_strict_json_input(self):
         with TemporaryDirectory() as loc:
             file = Path(loc) / "input.json"

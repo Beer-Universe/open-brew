@@ -13,7 +13,7 @@ Use UTF-8 JSON. The schema and the documented semantic rules are normative for t
 
 Steps are in process order: `mash_in`, `mash_rest`, `sparge`, `first_wort`, `boil`, `whirlpool`, `fermentation`, then `conditioning`. Phases may be omitted and repeated consecutively; at least one fermentation stage, fermentable addition and culture addition are required. The core is limited to this linear process; decoction branches and equipment control are not represented. Strike-water temperature is separate from the first rest.
 
-Additions belong to a step and require an identity (type and name), a quantity and a timing. `step_start` means **after** the start by the offset; `step_end` means **before** the end by the offset. Offsets must not exceed the step duration. An untimed step accepts only `step_start` with zero offset. First-wort hops go on the `first_wort` step, whirlpool hops on `whirlpool`, and dry hops on the appropriate fermentation step. An earlier 1.0 draft used different fields: detect it and request missing quantities instead of fabricating them.
+Additions belong to a step and require an identity (type and name), a quantity and a timing. `step_start` means **after** the start by the offset; `step_end` means **before** the end by the offset. Offsets must not exceed the step duration. An untimed step accepts only `step_start` with zero offset. Culture may be measured by mass or volume; no density is implied. First-wort hops go on the `first_wort` step, whirlpool hops on `whirlpool`, and dry hops on the appropriate fermentation step. An earlier 1.0 draft used different fields: detect it and request missing quantities instead of fabricating them.
 
 ## Conversion contract (for adapters)
 
