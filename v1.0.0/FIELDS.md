@@ -10,6 +10,7 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `recipeId` | Stable recipe UUID. | — |
 | `revision` | Positive revision number of this recipe. | — |
 | `name` | Localized recipe title. | — |
+| `summary` | Optional short localized recipe or sensory overview (maximum 1,000 characters per locale), distinct from the longer description. | — |
 | `description` | Localized recipe or process-step text. Descriptive only. | — |
 | `author` | Optional portable display attribution. | — |
 | `displayName` | Author display name; not a contact or account identifier. | — |
@@ -22,11 +23,13 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `targets` | Optional planned outcome estimates, not actual batch measurements. | — |
 | `extensions` | Namespaced JSON data outside the core contract. | — |
 | `originalGravity` | Planned original gravity. | SG |
+| `finalGravity` | Planned final specific gravity after fermentation; not measured. Apparent attenuation is derived, not stored. | SG |
 | `originalExtract` | Planned original extract. | °P |
 | `bitterness` | Planned bitterness. | IBU |
 | `color` | Color of this material or target, as specified by the enclosing field. | EBC |
 | `alcohol` | Planned alcohol by volume. | %vol |
-| `kind` | Discriminator identifying the process step or addition type. | — |
+| `carbonation` | Planned dissolved CO₂ concentration in finished beer, not the priming sugar dose. | g/L |
+| `kind` | Discriminator identifying the process step or addition type. Optional `mash_out` phase describes the mixed mash at mash-out after rests; its temperature is required and hold duration is optional. | — |
 | `label` | Short localized display label. | — |
 | `water` | Volume of water added during this step, not total liquor. | L, mL |
 | `temperature` | Target temperature for this phase (including the mixed mash at a rest and the sparge temperature; not pre-mixing strike-water temperature). | °C |

@@ -50,6 +50,13 @@
       }
     },
     {
+      "kind": "mash_out",
+      "temperature": {
+        "value": 78,
+        "unit": "°C"
+      }
+    },
+    {
       "kind": "boil",
       "duration": {
         "value": 60,
@@ -140,5 +147,19 @@
         "unit": "d"
       }
     }
-  ]
+  ],
+  "summary": {
+    "en": "A clean, gently carbonated ale.",
+    "de": "Ein mild karbonisiertes, klares Ale."
+  },
+  "targets": {
+    "finalGravity": {
+      "value": 1.012,
+      "unit": "SG"
+    },
+    "carbonation": {
+      "value": 5.2,
+      "unit": "g/L"
+    }
+  }
 }

@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "v1.0.0/open-brew-1-0-0.schema.json"
 ORDER = {kind: i for i, kind in enumerate(
-    ("mash_in", "mash_rest", "sparge", "first_wort", "boil", "whirlpool", "fermentation", "conditioning")
+    ("mash_in", "mash_rest", "mash_out", "sparge", "first_wort", "boil", "whirlpool", "fermentation", "conditioning")
 )}
 SECONDS = {"s": 1, "min": 60, "h": 3600, "d": 86400}
 FORMATS = FormatChecker()

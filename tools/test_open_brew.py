@@ -42,6 +42,58 @@ class RecipeContract(unittest.TestCase):
                 self.assertTrue(any(field in e["message"] and e["path"] == f"/steps/{index}"
                                     for e in validate(data)))
 
+    def test_optional_summary_and_target_metrics(self):
+        self.sample["description"] = {"en": "Existing longer brewing notes"}
+        self.assertEqual(validate(self.sample), [])
+        self.sample["summary"] = {"en": "Short sensory overview", "de": "Mild und fruchtig"}
+        self.sample["targets"] = {
+            "finalGravity": {"value": 1.012, "unit": "SG"},
+            "carbonation": {"value": 5.2, "unit": "g/L"},
+        }
+        self.assertEqual(validate(self.sample), [])
+        for bad in ({"en": " "}, {"en": "x" * 1001}, {"English": "text"}, "Not localized", {}):
+            with self.subTest(summary=bad):
+                data = deepcopy(self.sample)
+                data["summary"] = bad
+                self.assertTrue(any(e["path"].startswith("/summary") for e in validate(data)))
+        for key, quantity in (
+            ("finalGravity", {"value": 0.899, "unit": "SG"}),
+            ("finalGravity", {"value": 1.301, "unit": "SG"}),
+            ("finalGravity", {"value": 1.012, "unit": "°P"}),
+            ("carbonation", {"value": -1, "unit": "g/L"}),
+            ("carbonation", {"value": 5.2, "unit": "g"}),
+        ):
+            with self.subTest(key=key, quantity=quantity):
+                data = deepcopy(self.sample)
+                data["targets"][key] = quantity
+                self.assertTrue(any(e["path"].startswith("/targets/" + key) for e in validate(data)))
+        self.sample["targets"]["finalGravity"]["value"] = 0.9
+        self.sample["targets"]["carbonation"]["value"] = 0
+        self.assertEqual(validate(self.sample), [])
+
+    def test_mash_out_optional_hold_and_order(self):
+        phase = {"kind": "mash_out", "temperature": {"value": 78, "unit": "°C"}}
+        self.sample["steps"].insert(3, phase)
+        self.assertEqual(validate(self.sample), [])
+        phase["duration"] = {"value": 5, "unit": "min"}
+        self.assertEqual(validate(self.sample), [])
+        for field in ("temperature",):
+            data = deepcopy(self.sample)
+            del data["steps"][3][field]
+            self.assertTrue(any(e["path"] == "/steps/3" and field in e["message"]
+                                for e in validate(data)))
+        for field, value in (("additions", []), ("duration", {"value": 0, "unit": "min"}),
+                             ("temperature", {"value": 78, "unit": "°F"})):
+            with self.subTest(field=field):
+                data = deepcopy(self.sample)
+                data["steps"][3][field] = value
+                self.assertTrue(any(e["path"].startswith("/steps/3") for e in validate(data)))
+        for misplaced in (1, 5):
+            data = deepcopy(self.sample)
+            moved = data["steps"].pop(3)
+            data["steps"].insert(misplaced, moved)
+            self.assertIn("phase_order", [e["code"] for e in validate(data)])
+
     def test_missing_hop_weight_reports_nested_path(self):
         del self.sample["steps"][4]["additions"][0]["quantity"]
         self.assertTrue(any("quantity" in e["message"] and e["path"].startswith("/steps/4/additions") for e in validate(self.sample)))
