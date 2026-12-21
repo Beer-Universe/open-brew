@@ -20,10 +20,6 @@
         "value": 15,
         "unit": "L"
       },
-      "waterTemperature": {
-        "value": 67,
-        "unit": "°C"
-      },
       "additions": [
         {
           "kind": "fermentable",

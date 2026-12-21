@@ -21,10 +21,26 @@ class RecipeContract(unittest.TestCase):
                 self.assertEqual(validate(data), [])
                 self.assertEqual(json.loads(json.dumps(data, ensure_ascii=False)), data)
 
-    def test_fractional_mash_water_and_sparge(self):
-        self.assertEqual(self.sample["steps"][0]["waterTemperature"]["value"], 53.3)
+    def test_fractional_first_rest_and_sparge(self):
+        self.assertNotIn("waterTemperature", self.sample["steps"][0])
+        self.assertEqual(self.sample["steps"][1]["temperature"]["value"], 50.3)
         self.assertEqual(self.sample["steps"][3]["water"]["value"], 13.6)
         self.assertEqual(validate(self.sample), [])
+
+    def test_strike_water_temperature_is_not_a_core_field(self):
+        self.sample["steps"][0]["waterTemperature"] = {"value": 53.3, "unit": "°C"}
+        self.assertTrue(any("waterTemperature" in e["message"] and e["path"] == "/steps/0"
+                            for e in validate(self.sample)))
+        del self.sample["steps"][0]["waterTemperature"]
+        self.assertEqual(validate(self.sample), [])
+
+    def test_mash_water_first_rest_and_sparge_temperature_remain_required(self):
+        for index, field in ((0, "water"), (1, "temperature"), (3, "temperature")):
+            with self.subTest(index=index, field=field):
+                data = deepcopy(self.sample)
+                del data["steps"][index][field]
+                self.assertTrue(any(field in e["message"] and e["path"] == f"/steps/{index}"
+                                    for e in validate(data)))
 
     def test_missing_hop_weight_reports_nested_path(self):
         del self.sample["steps"][4]["additions"][0]["quantity"]

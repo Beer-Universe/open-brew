@@ -29,8 +29,7 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `kind` | Discriminator identifying the process step or addition type. | — |
 | `label` | Short localized display label. | — |
 | `water` | Volume of water added during this step, not total liquor. | L, mL |
-| `waterTemperature` | Temperature of the strike water, before mixing. | °C |
-| `temperature` | Target temperature for this phase. | °C |
+| `temperature` | Target temperature for this phase (including the mixed mash at a rest and the sparge temperature; not pre-mixing strike-water temperature). | °C |
 | `duration` | Elapsed duration; refer to the enclosing object for its start anchor. | s, min, h, d; hot contact: s, min, h |
 | `additions` | Ingredients added during this step. | — |
 | `quantity` | Physical amount of the ingredient; the unit determines its dimension. | kg/g/mg or L/mL, depending on addition kind |

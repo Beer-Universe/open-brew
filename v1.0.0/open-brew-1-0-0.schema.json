@@ -92,10 +92,6 @@
                 "$ref": "#/$defs/volume",
                 "description": "Volume of water added during this step, not total liquor."
               },
-              "waterTemperature": {
-                "$ref": "#/$defs/temperature",
-                "description": "Temperature of the strike water, before mixing."
-              },
               "additions": {
                 "type": "array",
                 "items": {
@@ -112,8 +108,7 @@
             },
             "required": [
               "kind",
-              "water",
-              "waterTemperature"
+              "water"
             ],
             "additionalProperties": false
           },
