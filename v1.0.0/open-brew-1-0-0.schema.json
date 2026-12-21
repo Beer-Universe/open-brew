@@ -232,8 +232,7 @@
             },
             "required": [
               "kind",
-              "water",
-              "temperature"
+              "water"
             ],
             "additionalProperties": false
           },
@@ -1118,6 +1117,12 @@
               ],
               "additionalProperties": false,
               "description": "Alpha-acid mass percentage of a hop if known."
+            },
+            "harvestYear": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 9999,
+              "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
             }
           },
           "required": [

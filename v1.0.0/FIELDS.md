@@ -32,7 +32,7 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `kind` | Discriminator identifying the process step or addition type. Optional `mash_out` phase describes the mixed mash at mash-out after rests; its temperature is required and hold duration is optional. | — |
 | `label` | Short localized display label. | — |
 | `water` | Volume of water added during this step, not total liquor. | L, mL |
-| `temperature` | Target temperature for this phase (including the mixed mash at a rest and the sparge temperature; not pre-mixing strike-water temperature). | °C |
+| `temperature` | Target temperature for this phase (including the mixed mash at a rest and the optional sparge-water temperature; not pre-mixing strike-water temperature). | °C |
 | `duration` | Elapsed duration; refer to the enclosing object for its start anchor. | s, min, h, d; hot contact: s, min, h |
 | `additions` | Ingredients added during this step. | — |
 | `quantity` | Physical amount of the ingredient; the unit determines its dimension. | kg/g/mg or L/mL, depending on addition kind |
@@ -40,6 +40,7 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `anchor` | Use step_start for elapsed time or step_end for time remaining. | — |
 | `offset` | Non-negative offset relative to the specified step anchor. | s, min, h, d |
 | `alphaAcid` | Alpha-acid mass percentage of a hop if known. | % |
+| `harvestYear` | Optional integer calendar year of the hop harvest, not packaging or purchase. Omit when unknown. | year |
 | `value` | Numeric amount in the indicated unit. | — |
 | `unit` | Unit symbol; case-sensitive and dimension-specific. | — |
 | `postBoilHopContact` | Planned hot-wort contact of hops already present at the end of the final boil; not a whirlpool duration or an IBU formula. | — |

@@ -34,13 +34,27 @@ class RecipeContract(unittest.TestCase):
         del self.sample["steps"][0]["waterTemperature"]
         self.assertEqual(validate(self.sample), [])
 
-    def test_mash_water_first_rest_and_sparge_temperature_remain_required(self):
-        for index, field in ((0, "water"), (1, "temperature"), (3, "temperature")):
+    def test_mash_water_and_first_rest_temperature_remain_required(self):
+        for index, field in ((0, "water"), (1, "temperature"), (3, "water")):
             with self.subTest(index=index, field=field):
                 data = deepcopy(self.sample)
                 del data["steps"][index][field]
                 self.assertTrue(any(field in e["message"] and e["path"] == f"/steps/{index}"
                                     for e in validate(data)))
+
+    def test_optional_sparge_temperature_and_hop_harvest_year(self):
+        del self.sample["steps"][3]["temperature"]
+        hop = next(a for step in self.sample["steps"] for a in step.get("additions", []) if a["kind"] == "hop")
+        self.assertEqual(validate(self.sample), [])
+        hop["harvestYear"] = 2025
+        self.assertEqual(validate(self.sample), [])
+        for bad in (1899, 10000, 2025.5, "2025", None):
+            hop["harvestYear"] = bad
+            self.assertTrue(validate(self.sample))
+        del hop["harvestYear"]
+        malt = next(a for step in self.sample["steps"] for a in step.get("additions", []) if a["kind"] == "fermentable")
+        malt["harvestYear"] = 2025
+        self.assertTrue(validate(self.sample))
 
     def test_optional_summary_and_target_metrics(self):
         self.sample["description"] = {"en": "Existing longer brewing notes"}
