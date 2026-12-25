@@ -2,7 +2,7 @@
 
 [Schema](open-brew-1-0-0.schema.json) · [process and validation rules](README.md) · [complete example](open-brew-1-0-0.example.json).
 
-The schema is authoritative for allowed fields in each object, required fields and numeric bounds. Optional values are omitted, not filled with zero. Quantities use `{"value": 13.6, "unit": "L"}`. `batch.at` is always `into_fermenter`. Recipe metadata lives at the root; process fields belong under `steps[]`, ingredient fields under `steps[].additions[]`, and estimated outcomes under `targets`.
+The schema is authoritative for allowed fields in each object, required fields and numeric bounds. Optional values are omitted, not filled with zero. Quantities use `{"value": 13.6, "unit": "L"}`. `batch.at` explicitly identifies the single planned volume's process checkpoint: new recipes use `post_boil_hot`; existing/imported `into_fermenter` values remain valid and distinct. Recipe metadata lives at the root; process fields belong under `steps[]`, ingredient fields under `steps[].additions[]`, and estimated outcomes under `targets`.
 
 | Field | Meaning | Unit (where applicable) |
 | --- | --- | --- |
@@ -16,9 +16,9 @@ The schema is authoritative for allowed fields in each object, required fields a
 | `displayName` | Author display name; not a contact or account identifier. | — |
 | `createdAt` | Optional creation timestamp with offset. | — |
 | `updatedAt` | Optional update timestamp with offset. | — |
-| `batch` | Planned batch volume at the documented process point. | — |
+| `batch` | One planned liquid volume at the documented process checkpoint. | — |
 | `volume` | Liquid volume, not mass. | L, mL |
-| `at` | Required process point for the planned batch volume. | — |
+| `at` | Required: `post_boil_hot` = immediately after final boil, before trub separation, cooling or transfer; `into_fermenter` = historical/imported volume into the fermenter. Never relabel either basis without an independently established quantity. | — |
 | `steps` | Ordered recipe process. Array order is significant. | — |
 | `targets` | Optional planned outcome estimates, not actual batch measurements. | — |
 | `extensions` | Namespaced JSON data outside the core contract. | — |

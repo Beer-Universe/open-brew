@@ -21,6 +21,28 @@ class RecipeContract(unittest.TestCase):
                 self.assertEqual(validate(data), [])
                 self.assertEqual(json.loads(json.dumps(data, ensure_ascii=False)), data)
 
+    def test_batch_process_checkpoint_explicit_and_backward_compatible(self):
+        self.assertEqual(self.sample["batch"]["at"], "post_boil_hot")
+        hot = deepcopy(self.sample)
+        legacy = deepcopy(self.sample)
+        legacy["batch"]["at"] = "into_fermenter"
+        self.assertEqual(validate(hot), [])
+        self.assertEqual(validate(legacy), [])
+        # Validation preserves values and does not infer a conversion.
+        original = deepcopy(legacy)
+        self.assertEqual(validate(legacy), [])
+        self.assertEqual(legacy, original)
+        for invalid in ("pre_boil", "packaged", "", None):
+            data = deepcopy(hot)
+            data["batch"]["at"] = invalid
+            self.assertTrue(any(e["path"] == "/batch/at" for e in validate(data)))
+        missing = deepcopy(hot)
+        del missing["batch"]["at"]
+        self.assertTrue(any(e["path"] == "/batch" for e in validate(missing)))
+        extra = deepcopy(hot)
+        extra["batch"]["fermenterVolume"] = {"value": 18, "unit": "L"}
+        self.assertTrue(any(e["path"] == "/batch" for e in validate(extra)))
+
     def test_fractional_first_rest_and_sparge(self):
         self.assertNotIn("waterTemperature", self.sample["steps"][0])
         self.assertEqual(self.sample["steps"][1]["temperature"]["value"], 50.3)

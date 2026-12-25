@@ -77,8 +77,8 @@
           "description": "Liquid volume, not mass."
         },
         "at": {
-          "const": "into_fermenter",
-          "description": "Required process point for the planned batch volume."
+          "enum": ["post_boil_hot", "into_fermenter"],
+          "description": "Required explicit process point: post_boil_hot means hot wort immediately after boiling, before trub separation, cooling or transfer; into_fermenter preserves the historical or imported fermenter-volume basis."
         }
       },
       "required": [
@@ -86,7 +86,7 @@
         "at"
       ],
       "additionalProperties": false,
-      "description": "Planned batch volume at the documented process point."
+      "description": "One planned liquid volume at its documented process point. New recipes should use post_boil_hot; historical/imported into_fermenter values are not interchangeable."
     },
     "steps": {
       "type": "array",

@@ -11,7 +11,7 @@
       "value": 20,
       "unit": "L"
     },
-    "at": "into_fermenter"
+    "at": "post_boil_hot"
   },
   "steps": [
     {
