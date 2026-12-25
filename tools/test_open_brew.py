@@ -21,16 +21,16 @@ class RecipeContract(unittest.TestCase):
                 self.assertEqual(validate(data), [])
                 self.assertEqual(json.loads(json.dumps(data, ensure_ascii=False)), data)
 
-    def test_batch_process_checkpoint_explicit_and_backward_compatible(self):
+    def test_single_hot_cast_out_checkpoint(self):
         self.assertEqual(self.sample["batch"]["at"], "post_boil_hot")
         hot = deepcopy(self.sample)
         legacy = deepcopy(self.sample)
         legacy["batch"]["at"] = "into_fermenter"
         self.assertEqual(validate(hot), [])
-        self.assertEqual(validate(legacy), [])
+        self.assertTrue(any(e["path"] == "/batch/at" for e in validate(legacy)))
         # Validation preserves values and does not infer a conversion.
         original = deepcopy(legacy)
-        self.assertEqual(validate(legacy), [])
+        self.assertTrue(any(e["path"] == "/batch/at" for e in validate(legacy)))
         self.assertEqual(legacy, original)
         for invalid in ("pre_boil", "packaged", "", None):
             data = deepcopy(hot)

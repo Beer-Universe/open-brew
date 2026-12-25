@@ -77,8 +77,8 @@
           "description": "Liquid volume, not mass."
         },
         "at": {
-          "enum": ["post_boil_hot", "into_fermenter"],
-          "description": "Required explicit process point: post_boil_hot means hot wort immediately after boiling, before trub separation, cooling or transfer; into_fermenter preserves the historical or imported fermenter-volume basis."
+          "const": "post_boil_hot",
+          "description": "Required process point: hot cast-out wort at the end of the hot-side process, immediately after the final boil when present, before trub separation, cooling or transfer. For no-boil recipes it denotes the hot cast-out after the last hot-side operation, not a fictional boil."
         }
       },
       "required": [
@@ -86,7 +86,7 @@
         "at"
       ],
       "additionalProperties": false,
-      "description": "One planned liquid volume at its documented process point. New recipes should use post_boil_hot; historical/imported into_fermenter values are not interchangeable."
+      "description": "One planned hot cast-out wort volume, never volume into the fermenter."
     },
     "steps": {
       "type": "array",
