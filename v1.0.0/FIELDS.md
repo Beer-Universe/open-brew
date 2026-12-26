@@ -7,13 +7,13 @@
 | info | author, createdAt, updatedAt | display attribution and offset timestamps; not account identifiers |
 | info | style | optional name plus system/id/version for explicitly known style catalog provenance |
 | info | source | optional human source string, not a derived identity |
-| batch | volume, at | planned L/mL at the sole hot-out point post_boil_hot; actual fermenter quantity is separate |
+| batch | volume, at | planned L/mL immediately after final actual boil (no-boil: after final hot-side operation); later operations do not move the checkpoint; actual fermenter quantity is separate |
 | targets | originalGravity OR originalExtract | optional SG or °P, never two planned truths |
 | targets | finalGravity, bitterness, color, alcohol, carbonation | planned SG, IBU, EBC, %vol, g/L; not measured and not a sugar dose |
 | targets.water | at, calcium, magnesium, sodium, chloride, sulfate, bicarbonate, alkalinity | optional recipe-wide [prepared-water target](WATER.md) before contact with grist or wort; concentrations, not treatment or measured values |
 | root | postBoilHopContact | planned duration after the final boil, optional endTemperature; overlaps possible with whirlpool |
 | process[] | phase, id, label, description | explicit ordered typed phase; optional unique local id, optional localized metadata |
-| mash | water, grist, hops, otherAdditions | initial measured fresh water and initial ingredient quantities |
+| mash | water, grist, hops, otherAdditions | planned initial fresh water and ingredient quantities |
 | mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description, transition, rampDuration, endTemperature | chronological mixed-mash target (°C), hold duration, optional typed additions and local transition; ramp and expected hold-end temperature separate |
 | mash.mashOut | temperature, duration, label, description, transition, rampDuration, endTemperature | optional mash-out, optional hold and ramp; endTemperature only with a hold |
 | mash.rests[].transition / mash.mashOut.transition | method, portion, boilDuration, consistency, rests OR method, water, waterTemperature OR method directHeat | tagged method; decoction operates on existing mash, returns it before main hold, never adds draw to water; infusion adds fresh water, optional input temperature; see README |

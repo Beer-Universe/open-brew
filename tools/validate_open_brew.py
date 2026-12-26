@@ -128,6 +128,10 @@ INGREDIENT_FACTS=("manufacturer","productRef","material","extractYield","diastat
                   "form","strainRef","viableCellCount")
 
 
+def has_possible_mash_material(additions):
+    """Unknown/legacy and non-extract/sugar additions conservatively retain mash presence."""
+    return any(a.get("material") not in ("sugar","extract") for a in additions)
+
 def mash_transitions(phase,path):
     """Yield rest/mash-out targets and exact paths to their declared transitions."""
     if phase.get("phase")!="mash":return
@@ -165,7 +169,7 @@ def _validate(recipe,schema,compile_events=False):
         event={"kind":"mashTransition","path":pointer(tp),"method":method,"targetTemperature":target["temperature"]}
         if method=="decoction":
             if not has_mash_material:
-                add("decoction_without_mash_material",(*tp,"portion"),"A decoction must draw from already mashed grist or fermentables, not fresh water.")
+                add("decoction_without_mash_material",(*tp,"portion"),"A decoction must draw from already mashed material, not fresh water or only explicitly classified extract/sugar.")
             event["portion"]=t["portion"]
             if "consistency" in t:event["consistency"]=t["consistency"]
             event["portionRests"]=[
@@ -259,14 +263,14 @@ def _validate(recipe,schema,compile_events=False):
                 add("phase_order",(*p,"phase"),"One initial mash block is defined; reusing wort needs a separate profile.")
             has_mash=True
             collect(phase,p,None,kind,True)
-            mash_material=bool(phase.get("grist"))
+            mash_material=has_possible_mash_material(phase.get("grist",[]))
             for j,rest in enumerate(phase.get("rests",[])):
                 rp=(*p,"rests",j)
                 hot=True
                 mash_transition(rest,rp,mash_material)
                 rest_span=mash_hold(rest,rp,"rest")
                 collect(rest,rp,rest_span,"mash_rest")
-                mash_material=mash_material or bool(rest.get("fermentables"))
+                mash_material=mash_material or has_possible_mash_material(rest.get("fermentables",[]))
             if "mashOut" in phase:
                 hot=True
                 mop=(*p,"mashOut");mo=phase["mashOut"]

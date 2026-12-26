@@ -104,6 +104,51 @@ class MashTransitionTests(unittest.TestCase):
         self.mash["rests"][0]["fermentables"] = self.mash["rests"][1].pop("fermentables")
         self.assertEqual(validate(self.recipe), [])
 
+    def test_explicit_sugar_and_extract_do_not_supply_decoction_mash(self):
+        for consistency in (None, "thick", "thin"):
+            for materials in (("sugar",), ("extract",), ("sugar", "extract")):
+                with self.subTest(consistency=consistency, materials=materials):
+                    x = deepcopy(self.recipe)
+                    mash=x["process"][0]
+                    mash["grist"]=[{"name":kind,"material":kind,"quantity":q(1,"kg")} for kind in materials]
+                    transition=mash["rests"][1]["transition"]
+                    if consistency is not None:transition["consistency"]=consistency
+                    self.check_error("decoction_without_mash_material", "/process/0/rests/1/transition/portion", x)
+        # A known non-grain sugar/extract dose does not count merely because it was added in a prior rest.
+        self.mash["grist"]=[{"name":"Sugar","material":"sugar","quantity":q(1,"kg")}]
+        self.mash["rests"][0]["fermentables"]=[
+            {"name":"Malt extract","material":"extract","quantity":q(1,"kg"),"timing":{"afterStart":q(0,"min")}}]
+        self.check_error("decoction_without_mash_material", "/process/0/rests/1/transition/portion")
+
+    def test_explicit_later_grain_enables_only_subsequent_decoction(self):
+        self.mash["grist"]=[{"name":"Sugar","material":"sugar","quantity":q(1,"kg")}]
+        for material in ("grain","malt"):
+            with self.subTest(material=material):
+                x=deepcopy(self.recipe);mash=x["process"][0]
+                addition={"name":material,"material":material,"quantity":q(2,"kg"),"timing":{"afterStart":q(0,"min")}}
+                mash["rests"][1]["fermentables"]=[addition]
+                self.check_error("decoction_without_mash_material", "/process/0/rests/1/transition/portion", x)
+                mash["rests"][0]["fermentables"]=mash["rests"][1].pop("fermentables")
+                self.assertEqual(validate(x),[])
+
+    def test_unclassified_and_adjunct_still_conservatively_allow_decoction(self):
+        for material in (None,"adjunct","malt","grain"):
+            with self.subTest(material=material):
+                x=deepcopy(self.recipe)
+                addition={"name":"Possible mash material","quantity":q(2,"kg")}
+                if material is not None:addition["material"]=material
+                x["process"][0]["grist"]=[
+                    {"name":"Sugar","material":"sugar","quantity":q(1,"kg")},addition]
+                self.assertEqual(validate(x),[])
+
+    def test_mash_out_decoction_requires_material_beyond_known_sugar_extract(self):
+        self.mash["grist"]=[{"name":"Extract","material":"extract","quantity":q(1,"kg")}]
+        self.mash["mashOut"]={"temperature":q(76,"°C"),"transition":self.mash["rests"][1].pop("transition")}
+        self.check_error("decoction_without_mash_material", "/process/0/mashOut/transition/portion")
+        self.mash["rests"][1]["fermentables"]=[
+            {"name":"Malt","material":"malt","quantity":q(1,"kg"),"timing":{"afterStart":q(0,"min")}}]
+        self.assertEqual(validate(self.recipe),[])
+
     def test_decoction_cannot_be_fresh_water(self):
         self.transition["water"] = q(2, "L")
         self.check_error("schema", "/process/0/rests/1/transition")

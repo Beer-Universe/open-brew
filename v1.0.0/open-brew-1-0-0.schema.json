@@ -95,7 +95,7 @@
         },
         "at": {
           "const": "post_boil_hot",
-          "description": "Required process point: hot cast-out wort at the end of the hot-side process, immediately after the final boil when present, before trub separation, cooling or transfer. For no-boil recipes it denotes the hot cast-out after the last hot-side operation, not a fictional boil."
+          "description": "Required process point: hot cast-out wort immediately after the final actual boil when present, before trub separation, cooling or transfer. A later hot-side addition or operation does not move this checkpoint. For no-boil recipes it denotes hot cast-out after the last hot-side operation, not a fictional boil."
         }
       },
       "required": [
