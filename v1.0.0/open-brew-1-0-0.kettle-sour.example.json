@@ -1,0 +1,138 @@
+{
+  "openBrewVersion": "1.0.0-rc.1",
+  "info": {
+    "name": {
+      "de": "Kesselsäuerung – Ablaufprobe"
+    },
+    "summary": {
+      "de": "Synthetischer Ablauf zur Formatprüfung, keine Brauanleitung."
+    }
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "post_boil_hot"
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": {
+        "value": 15,
+        "unit": "L"
+      },
+      "grist": [
+        {
+          "name": "Pilsner",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": {
+            "value": 65,
+            "unit": "°C"
+          },
+          "duration": {
+            "value": 60,
+            "unit": "min"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "lauter",
+      "sparge": {
+        "water": {
+          "value": 10,
+          "unit": "L"
+        }
+      }
+    },
+    {
+      "phase": "heat",
+      "purpose": "preSour",
+      "temperature": {
+        "value": 85,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "min"
+      }
+    },
+    {
+      "phase": "souring",
+      "temperature": {
+        "value": 35,
+        "unit": "°C"
+      },
+      "endCondition": {
+        "metric": "pH",
+        "operator": "atMost",
+        "value": 3.5
+      },
+      "maximumDuration": {
+        "value": 48,
+        "unit": "h"
+      },
+      "cultures": [
+        {
+          "name": "Säuerungskultur",
+          "quantity": {
+            "value": 10,
+            "unit": "g"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "hops": [
+        {
+          "name": "Saaz",
+          "quantity": {
+            "value": 15,
+            "unit": "g"
+          },
+          "timing": {
+            "beforeEnd": {
+              "value": 10,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": {
+        "value": 19,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "d"
+      },
+      "cultures": [
+        {
+          "name": "Ale-Hefe",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          }
+        }
+      ]
+    }
+  ],
+  "recipeId": "00000000-0000-4000-8000-000000000003",
+  "revision": 1
+}

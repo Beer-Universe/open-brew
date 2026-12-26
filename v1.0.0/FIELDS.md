@@ -1,50 +1,51 @@
-# Open Brew 1.0.0 field reference (draft)
+# Open Brew 1.0.0-rc.1 fields (candidate)
 
-[Schema](open-brew-1-0-0.schema.json) · [process and validation rules](README.md) · [complete example](open-brew-1-0-0.example.json).
+| Scope | Field | Meaning |
+|---|---|---|
+| Root | openBrewVersion, recipeId, revision | RC wire marker, stable UUID, increasing safe integer recipe revision |
+| info | name, summary, description | localized human content; no duplicate locale keys |
+| info | author, createdAt, updatedAt | display attribution and offset timestamps; not account identifiers |
+| info | style | optional name plus system/id/version for explicitly known style catalog provenance |
+| info | source | optional human source string, not a derived identity |
+| batch | volume, at | planned L/mL at the sole hot-out point post_boil_hot; actual fermenter quantity is separate |
+| targets | originalGravity OR originalExtract | optional SG or °P, never two planned truths |
+| targets | finalGravity, bitterness, color, alcohol, carbonation | planned SG, IBU, EBC, %vol, g/L; not measured and not a sugar dose |
+| root | postBoilHopContact | planned duration after the final boil, optional endTemperature; overlaps possible with whirlpool |
+| process[] | phase, id, label, description | explicit ordered typed phase; optional unique local id, optional localized metadata |
+| mash | water, grist, hops, otherAdditions | initial measured fresh water and initial ingredient quantities |
+| mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description | chronological mixed-mash target (°C), hold duration, optional typed additions |
+| mash.mashOut | temperature, duration, label, description | optional mixed mash-out target and optional hold; omission is unknown |
+| lauter | restingTime, sparge, firstWortHops, firstWort | distinct optional rest, sparging and first collected wort activity (see schema) |
+| lauter.sparge | water, temperature, label, description, typed additions | fresh added water; temperature optional; not the collected wort volume |
+| heat / boil | water | fresh water specifically added at block start, never accumulated liquor |
+| heat | purpose, temperature, duration | explicit hot operation; optional explanatory purpose |
+| boil | duration | timed boiling operation |
+| whirlpool | temperature, duration | timed whirlpool at target temperature |
+| souring | temperature, cultures, duration XOR endCondition, maximumDuration | pH bounded/end-conditioned souring; actual elapsed time may be unknown |
+| fermentation | temperature, cultures, duration XOR endCondition, maximumDuration | alcoholic fermentation at temperature; optional SG condition, same material stream across repeated blocks |
+| conditioning | temperature, duration | later conditioning of same stream |
+| typed ingredients | name, quantity, timing, order | name; dimension-specific dose; anchor XOR; optional zero-based source interleaving |
+| hop | alphaAcid, harvestYear, contactDuration | optional hop data; contactDuration is cold-side only |
+| fermentable | maltColor | material EBC, not the finished beer color |
+| extensions | namespaced keys | optional opaque JSON; unknown mustUnderstand=true blocks compiler readiness |
 
-The schema is authoritative for allowed fields in each object, required fields and numeric bounds. Optional values are omitted, not filled with zero. Quantities use `{"value": 13.6, "unit": "L"}`. `batch.at` explicitly identifies the single planned volume's process checkpoint: only `post_boil_hot` is accepted; fermenter-volume input requires an explicit new hot target. Recipe metadata lives at the root; process fields belong under `steps[]`, ingredient fields under `steps[].additions[]`, and estimated outcomes under `targets`.
+## Explicit predecessor mapping
 
-| Field | Meaning | Unit (where applicable) |
-| --- | --- | --- |
-| `openBrewVersion` | Wire-format version; separate from the recipe revision. | — |
-| `recipeId` | Stable recipe UUID. | — |
-| `revision` | Positive revision number of this recipe. | — |
-| `name` | Localized recipe title. | — |
-| `summary` | Optional short localized recipe or sensory overview (maximum 1,000 characters per locale), distinct from the longer description. | — |
-| `description` | Localized recipe or process-step text. Descriptive only. | — |
-| `author` | Optional portable display attribution. | — |
-| `displayName` | Author display name; not a contact or account identifier. | — |
-| `createdAt` | Optional creation timestamp with offset. | — |
-| `updatedAt` | Optional update timestamp with offset. | — |
-| `batch` | One planned liquid volume at the documented process checkpoint. | — |
-| `volume` | Liquid volume, not mass. | L, mL |
-| `at` | Required constant `post_boil_hot` = hot cast-out after final boil (or final hot-side operation for no-boil), before trub separation, cooling or transfer. Never infer a conversion from fermenter volume. | — |
-| `steps` | Ordered recipe process. Array order is significant. | — |
-| `targets` | Optional planned outcome estimates, not actual batch measurements. | — |
-| `extensions` | Namespaced JSON data outside the core contract. | — |
-| `originalGravity` | Planned original gravity. | SG |
-| `finalGravity` | Planned final specific gravity after fermentation; not measured. Apparent attenuation is derived, not stored. | SG |
-| `originalExtract` | Planned original extract. | °P |
-| `bitterness` | Planned bitterness. | IBU |
-| `color` | Color of this material or target, as specified by the enclosing field. | EBC |
-| `alcohol` | Planned alcohol by volume. | %vol |
-| `carbonation` | Planned dissolved CO₂ concentration in finished beer, not the priming sugar dose. | g/L |
-| `kind` | Discriminator identifying the process step or addition type. Optional `mash_out` phase describes the mixed mash at mash-out after rests; its temperature is required and hold duration is optional. | — |
-| `label` | Short localized display label. | — |
-| `water` | Volume of water added during this step, not total liquor. | L, mL |
-| `temperature` | Target temperature for this phase (including the mixed mash at a rest and the optional sparge-water temperature; not pre-mixing strike-water temperature). | °C |
-| `duration` | Elapsed duration; refer to the enclosing object for its start anchor. | s, min, h, d; hot contact: s, min, h |
-| `additions` | Ingredients added during this step. | — |
-| `quantity` | Physical amount of the ingredient; the unit determines its dimension. | kg/g/mg or L/mL, depending on addition kind |
-| `timing` | Addition timing relative to the containing step. | — |
-| `anchor` | Use step_start for elapsed time or step_end for time remaining. | — |
-| `offset` | Non-negative offset relative to the specified step anchor. | s, min, h, d |
-| `alphaAcid` | Alpha-acid mass percentage of a hop if known. | % |
-| `harvestYear` | Optional integer calendar year of the hop harvest, not packaging or purchase. Omit when unknown. | year |
-| `value` | Numeric amount in the indicated unit. | — |
-| `unit` | Unit symbol; case-sensitive and dimension-specific. | — |
-| `postBoilHopContact` | Planned hot-wort contact of hops already present at the end of the final boil; not a whirlpool duration or an IBU formula. | — |
-| `endTemperature` | Optional wort temperature at the end of the stated contact interval. | °C |
-| `maltColor` | Color of this fermentable malt in EBC, not the finished beer color. | EBC |
+| Former flat draft | RC1 |
+|---|---|
+| root name/summary/description/author/timestamps | info fields, exactly preserved |
+| recipeId, revision, batch, targets, extensions, postBoilHopContact | same root fields |
+| mash_in | mash (water and initial grist/typed additions, label/description) |
+| subsequent mash_rest | mash.rests[] (values, timing, description) |
+| mash_out | mash.mashOut |
+| sparge | lauter.sparge, exact temperature/metadata |
+| first_wort | lauter.firstWortHops; optional firstWort subobject for empty activity, nonhop additions and metadata |
+| boil, whirlpool, fermentation, conditioning | direct phase blocks in original order |
+| additions[].kind + name + quantity | corresponding typed ingredient list (no generic discriminator) |
+| timing.anchor=step_start/step_end + offset | timing.afterStart/beforeEnd with exact same quantity |
+| simultaneous mixed list order | retained as per-ingredient order when different from default |
+| empty additions array | omitted equivalent: no additions |
+| unsupported/invalid legacy alphaAcid on non-hop or hot culture | blocking diagnostic, no guessed reinterpretation |
+| unresolved old shape, missing physical values, conflicting targets | blocking diagnostic; preserve original for explicit review |
 
-Examples: `description: {"en": "Cool before adding more hops."}` on a step; `maltColor: {"value": 5.5, "unit": "EBC"}` on a fermentable malt. `postBoilHopContact.duration: {"value": 12, "unit": "min"}` is measured from flameout, not added to a separate whirlpool duration.
+The earlier original fixed-phase design's named blocks and terms informed RC1. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, pH, water chemistry, equipment, treatment, starter and hop form need a separate scoped field review. No untyped original values are converted to different meanings or invented. RC-only features do not masquerade as flat-draft data on reverse translation.

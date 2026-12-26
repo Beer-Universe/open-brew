@@ -1,10 +1,15 @@
 {
-  "openBrewVersion": "1.0.0",
-  "recipeId": "00000000-0000-4000-8000-000000000003",
-  "revision": 1,
-  "name": {
-    "en": "Staged fermentation",
-    "de": "Mehrstufige Gärung"
+  "openBrewVersion": "1.0.0-rc.1",
+  "info": {
+    "name": {
+      "de": "Mehrstufiges Lager – Formatbeispiel"
+    },
+    "style": {
+      "name": "Lager"
+    },
+    "summary": {
+      "de": "Synthetische Formatprobe, nicht als validierte Brauanleitung."
+    }
   },
   "batch": {
     "volume": {
@@ -13,24 +18,146 @@
     },
     "at": "post_boil_hot"
   },
-  "steps": [
+  "targets": {
+    "originalExtract": {
+      "value": 12,
+      "unit": "°P"
+    }
+  },
+  "process": [
     {
-      "kind": "mash_in",
+      "phase": "mash",
       "water": {
         "value": 15,
         "unit": "L"
       },
-      "additions": [
+      "grist": [
         {
-          "kind": "fermentable",
-          "name": "Pale malt",
+          "name": "Pilsner",
           "quantity": {
             "value": 4,
             "unit": "kg"
+          }
+        },
+        {
+          "name": "Munich II",
+          "quantity": {
+            "value": 0.5,
+            "unit": "kg"
+          }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": {
+            "value": 63,
+            "unit": "°C"
+          },
+          "duration": {
+            "value": 40,
+            "unit": "min"
+          },
+          "hops": [
+            {
+              "name": "Saaz",
+              "quantity": {
+                "value": 5,
+                "unit": "g"
+              },
+              "timing": {
+                "afterStart": {
+                  "value": 10,
+                  "unit": "min"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "temperature": {
+            "value": 72,
+            "unit": "°C"
+          },
+          "duration": {
+            "value": 20,
+            "unit": "min"
+          }
+        }
+      ],
+      "mashOut": {
+        "temperature": {
+          "value": 78,
+          "unit": "°C"
+        }
+      }
+    },
+    {
+      "phase": "lauter",
+      "restingTime": {
+        "value": 10,
+        "unit": "min"
+      },
+      "sparge": {
+        "water": {
+          "value": 10,
+          "unit": "L"
+        },
+        "temperature": {
+          "value": 76,
+          "unit": "°C"
+        }
+      },
+      "firstWortHops": [
+        {
+          "name": "Saaz",
+          "quantity": {
+            "value": 8,
+            "unit": "g"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "hops": [
+        {
+          "name": "Hallertauer Mittelfrüh",
+          "quantity": {
+            "value": 20,
+            "unit": "g"
           },
           "timing": {
-            "anchor": "step_start",
-            "offset": {
+            "beforeEnd": {
+              "value": 10,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "whirlpool",
+      "temperature": {
+        "value": 80,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 15,
+        "unit": "min"
+      },
+      "hops": [
+        {
+          "name": "Saaz",
+          "quantity": {
+            "value": 10,
+            "unit": "g"
+          },
+          "timing": {
+            "afterStart": {
               "value": 0,
               "unit": "min"
             }
@@ -39,127 +166,69 @@
       ]
     },
     {
-      "kind": "mash_rest",
+      "phase": "fermentation",
+      "id": "main",
       "temperature": {
-        "value": 66,
+        "value": 12,
         "unit": "°C"
       },
       "duration": {
-        "value": 60,
-        "unit": "min"
-      }
-    },
-    {
-      "kind": "mash_out",
-      "temperature": {
-        "value": 78,
-        "unit": "°C"
-      }
-    },
-    {
-      "kind": "boil",
-      "duration": {
-        "value": 60,
-        "unit": "min"
-      },
-      "additions": [
-        {
-          "kind": "hop",
-          "name": "Perle",
-          "quantity": {
-            "value": 17,
-            "unit": "g"
-          },
-          "timing": {
-            "anchor": "step_end",
-            "offset": {
-              "value": 50,
-              "unit": "min"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "kind": "fermentation",
-      "temperature": {
-        "value": 15,
-        "unit": "°C"
-      },
-      "duration": {
-        "value": 5,
+        "value": 7,
         "unit": "d"
       },
-      "additions": [
+      "cultures": [
         {
-          "kind": "culture",
-          "name": "Dry ale yeast",
+          "name": "Lager-Hefe",
           "quantity": {
             "value": 11.5,
             "unit": "g"
+          }
+        }
+      ],
+      "hops": [
+        {
+          "name": "Saaz",
+          "quantity": {
+            "value": 20,
+            "unit": "g"
           },
           "timing": {
-            "anchor": "step_start",
-            "offset": {
-              "value": 0,
-              "unit": "min"
+            "afterStart": {
+              "value": 6,
+              "unit": "d"
             }
+          },
+          "contactDuration": {
+            "value": 3,
+            "unit": "d"
           }
         }
       ]
     },
     {
-      "kind": "fermentation",
+      "phase": "fermentation",
+      "id": "diacetyl",
       "temperature": {
-        "value": 19,
+        "value": 16,
         "unit": "°C"
       },
       "duration": {
         "value": 4,
         "unit": "d"
-      },
-      "additions": [
-        {
-          "kind": "hop",
-          "name": "Cascade",
-          "quantity": {
-            "value": 30,
-            "unit": "g"
-          },
-          "timing": {
-            "anchor": "step_start",
-            "offset": {
-              "value": 1,
-              "unit": "d"
-            }
-          }
-        }
-      ]
+      }
     },
     {
-      "kind": "conditioning",
+      "phase": "conditioning",
       "temperature": {
-        "value": 3.5,
+        "value": 4,
         "unit": "°C"
       },
       "duration": {
-        "value": 8,
+        "value": 14,
         "unit": "d"
       }
     }
   ],
-  "summary": {
-    "en": "A clean, gently carbonated ale.",
-    "de": "Ein mild karbonisiertes, klares Ale."
-  },
-  "targets": {
-    "finalGravity": {
-      "value": 1.012,
-      "unit": "SG"
-    },
-    "carbonation": {
-      "value": 5.2,
-      "unit": "g/L"
-    }
-  }
+  "recipeId": "00000000-0000-4000-8000-000000000004",
+  "revision": 1
 }

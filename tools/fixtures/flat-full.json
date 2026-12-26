@@ -1,0 +1,177 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000002",
+  "revision": 1,
+  "name": {
+    "en": "First wort and whirlpool",
+    "de": "Vorderwürze und Whirlpool"
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "post_boil_hot"
+  },
+  "steps": [
+    {
+      "kind": "mash_in",
+      "water": {
+        "value": 17,
+        "unit": "L"
+      },
+      "additions": [
+        {
+          "kind": "fermentable",
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          },
+          "maltColor": {
+            "value": 5.5,
+            "unit": "EBC"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 50.3,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "min"
+      },
+      "description": {
+        "en": "Hold this rest before raising the temperature.",
+        "de": "Diese Rast halten, dann weiter aufheizen."
+      }
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 64.5,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 50,
+        "unit": "min"
+      }
+    },
+    {
+      "kind": "sparge",
+      "water": {
+        "value": 13.6,
+        "unit": "L"
+      },
+      "temperature": {
+        "value": 76.5,
+        "unit": "°C"
+      }
+    },
+    {
+      "kind": "first_wort",
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Hallertau",
+          "quantity": {
+            "value": 16,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "additions": []
+    },
+    {
+      "kind": "whirlpool",
+      "temperature": {
+        "value": 78.5,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 20,
+        "unit": "min"
+      },
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Hallertau",
+          "quantity": {
+            "value": 25,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 2,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "fermentation",
+      "temperature": {
+        "value": 18,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 9,
+        "unit": "d"
+      },
+      "additions": [
+        {
+          "kind": "culture",
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "postBoilHopContact": {
+    "duration": {
+      "value": 12,
+      "unit": "min"
+    },
+    "endTemperature": {
+      "value": 78.5,
+      "unit": "°C"
+    }
+  }
+}

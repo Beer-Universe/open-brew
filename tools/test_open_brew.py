@@ -1,228 +1,199 @@
 from copy import deepcopy
-import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
-from validate_open_brew import ROOT, read_json, validate
+from jsonschema import Draft202012Validator
+from validate_open_brew import SCHEMA,read_json,validate,compile_plan,ticks,MAX_INTEGER
+from hybrid_conversion import draft_to_rc,rc_to_draft,ConversionError,FLAT_SCHEMA
 
-BASE = ROOT / "v1.0.0"
-CASES = sorted(BASE.glob("*.json"))
+ROOT=Path(__file__).resolve().parents[1]
+EXAMPLES=ROOT/"v1.0.0"
+PREFIX="open-brew-1-0-0."
+def example(suffix):return read_json(EXAMPLES/(PREFIX+suffix+".json"))
+def flat(name):return read_json(Path(__file__).resolve().parent/"fixtures"/("flat-"+name+".json"))
+def q(value,unit):return {"value":value,"unit":unit}
+def norm(value):
+    if isinstance(value,dict):return {k:norm(v) for k,v in value.items() if not (k=="additions" and v==[])}
+    if isinstance(value,list):return [norm(v) for v in value]
+    return value
 
-class RecipeContract(unittest.TestCase):
+class ContractTests(unittest.TestCase):
     def setUp(self):
-        self.sample = read_json(BASE / "open-brew-1-0-0.example.json")
+        self.schema=read_json(SCHEMA)
+        self.flat_schema=read_json(FLAT_SCHEMA)
+        self.recipe=example("example.min")
+    def check(self,code,recipe=None,path=None):
+        errors=validate(self.recipe if recipe is None else recipe,self.schema)
+        self.assertIn(code,[e["code"] for e in errors],errors)
+        if path is not None:self.assertIn(path,[e["path"] for e in errors if e["code"]==code])
+    def test_examples(self):
+        Draft202012Validator.check_schema(self.schema)
+        for name in ("example.min","example","staged-fermentation","kettle-sour.example"):
+            self.assertEqual(validate(example(name),self.schema),[],name)
+    def test_roundtrip_previous_examples(self):
+        for suffix in ("min","full","staged"):
+            source=flat(suffix)
+            hybrid=draft_to_rc(source,self.flat_schema,self.schema)
+            self.assertEqual(validate(hybrid,self.schema),[])
+            self.assertEqual(norm(rc_to_draft(hybrid,self.flat_schema,self.schema)),norm(source))
+    def test_mixed_group_order_and_explicit_zero_unit(self):
+        x=flat("min");h=x["steps"][2]["additions"][0]
+        other={"kind":"other","name":"Flavouring","quantity":q(1,"g"),"timing":{"anchor":"step_start","offset":q(0,"h")}}
+        x["steps"][2]["additions"]=[other,h,deepcopy(other)]
+        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        self.assertEqual(rc["process"][1]["hops"][0]["order"],1)
+        self.assertEqual([a["order"] for a in rc["process"][1]["otherAdditions"]],[0,2])
+        self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
+    def test_first_wort_cross_group_order(self):
+        x=flat("full")
+        first=next(s for s in x["steps"] if s["kind"]=="first_wort")
+        first["additions"].append({"kind":"other","name":"Misc","quantity":q(1,"g"),"timing":{"anchor":"step_start","offset":q(0,"min")}})
+        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        compiled=compile_plan(rc,self.schema)
+        first_events=[e for e in compiled["events"] if e["kind"]=="addition" and ("firstWort" in e["path"])]
+        self.assertEqual([e["group"] for e in first_events],["hops","otherAdditions"])
+        self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
+    def test_empty_additions_and_explicit_empty_first_wort(self):
+        x=flat("full")
+        first=next(s for s in x["steps"] if s["kind"]=="first_wort")
+        first["additions"]=[]
+        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        lauter=next(p for p in rc["process"] if p["phase"]=="lauter")
+        self.assertEqual(lauter["firstWort"],{})
+        self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
+    def test_exact_time_and_overflow(self):
+        boil=self.recipe["process"][1]
+        boil["duration"]=q(1.13,"h")
+        boil["hops"][0]["timing"]={"beforeEnd":q(67.8,"min")}
+        self.assertEqual(ticks(q(1.13,"h")),ticks(q(67.8,"min")))
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        boil["hops"][0]["timing"]["beforeEnd"]=q(4068.000001,"s")
+        self.check("addition_outside_step",path="/process/1/hops/0/timing")
+    def test_time_precision(self):
+        with self.assertRaises(ValueError):ticks(q(0.0000001,"s"))
+        with self.assertRaises(ValueError):ticks(q(MAX_INTEGER,"d"))
+        self.recipe["process"][1]["hops"][0]["timing"]["beforeEnd"]=q(0.0000001,"s")
+        self.check("time_precision",path="/process/1/hops/0/timing/beforeEnd")
+    def test_both_anchors_and_missing_hop_time(self):
+        a=self.recipe["process"][1]["hops"][0]
+        a["timing"]["afterStart"]=q(0,"min");self.check("schema")
+        a.pop("timing");self.check("schema")
+    def test_alpha_acid_only_hops(self):
+        self.recipe["process"][0]["grist"][0]["alphaAcid"]=q(12,"%")
+        self.check("schema")
+    def test_wrong_dimension(self):
+        self.recipe["process"][1]["hops"][0]["quantity"]=q(3,"L")
+        self.check("schema")
+    def test_missing_culture_and_hot_culture(self):
+        del self.recipe["process"][-1]["cultures"]
+        self.check("missing_fermentation_culture")
+        self.recipe["process"][0]["cultures"]=[{"name":"Yeast","quantity":q(4,"g")}]
+        self.check("schema")
+    def test_missing_hot_real_checkpoint(self):
+        self.recipe["process"]=[self.recipe["process"][-1]]
+        self.recipe["process"][0]["fermentables"]=[{"name":"Sugar","quantity":q(4,"kg"),"timing":{"afterStart":q(0,"min")}}]
+        self.check("missing_hot_process")
+    def test_no_boil_raw_requires_real_hot_and_no_phantom_contact(self):
+        del self.recipe["process"][1]
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        self.recipe["postBoilHopContact"]={"duration":q(0,"min")}
+        self.check("post_boil_without_boil")
+    def test_extract_fresh_water(self):
+        self.recipe["process"][0]={"phase":"heat","water":q(24,"L"),"temperature":q(75,"°C"),"duration":q(10,"min"),
+            "fermentables":[{"name":"Extract","quantity":q(3,"kg"),"timing":{"afterStart":q(0,"min")}}]}
+        self.recipe["process"][1]["water"]=q(1,"L")
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        with self.assertRaisesRegex(ConversionError,"unsupported_hybrid_phase"):rc_to_draft(self.recipe,self.flat_schema,self.schema)
+    def test_gravity_and_safe_revision(self):
+        self.recipe["targets"]={"originalGravity":q(1.1,"SG"),"originalExtract":q(12,"°P")}
+        self.check("duplicate_gravity_target")
+        self.recipe.pop("targets");self.recipe["revision"]=MAX_INTEGER+1
+        self.check("invalid_number",path="/revision")
+    def test_unknown_and_zero(self):
+        self.recipe["postBoilHopContact"]={"duration":q(0,"min")}
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        rc=draft_to_rc(rc_to_draft(self.recipe,self.flat_schema,self.schema),self.flat_schema,self.schema)
+        self.assertEqual(rc["postBoilHopContact"]["duration"],q(0,"min"))
+    def test_conditioning_hot_return_and_repeated_cold(self):
+        self.recipe["process"].append(deepcopy(self.recipe["process"][-1]))
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        self.recipe["process"].append(deepcopy(self.recipe["process"][1]))
+        self.check("phase_order")
+    def test_multiple_orphan_mash_and_bad_lauter(self):
+        self.recipe["process"].insert(1,deepcopy(self.recipe["process"][0]))
+        self.check("phase_order",path="/process/1/phase")
+        self.recipe=example("example.min");self.recipe["process"].insert(2,{"phase":"lauter","sparge":{"water":q(2,"L")}})
+        self.check("phase_order",path="/process/2/phase")
+    def test_event_sour_and_static_blocker(self):
+        x=example("kettle-sour.example")
+        plan=compile_plan(x,self.schema)
+        self.assertEqual(plan["errors"],[])
+        self.assertEqual([e["code"] for e in plan["executionBlockers"]],["event_bound_phase"])
+        x["process"].pop(-2);self.check("phase_order",x)
+    def test_event_fermentation_before_end_unknown(self):
+        f=self.recipe["process"][-1];del f["duration"]
+        f["endCondition"]={"metric":"specificGravity","operator":"atMost","value":1.012};f["maximumDuration"]=q(5,"d")
+        f["hops"]=[{"name":"Dry hop","quantity":q(1,"g"),"timing":{"beforeEnd":q(1,"d")}}]
+        plan=compile_plan(self.recipe,self.schema)
+        self.assertEqual(plan["errors"],[])
+        self.assertIsNone(plan["events"][-1]["elapsedMicros"])
+        f["hops"][0]["timing"]["beforeEnd"]=q(6,"d")
+        self.check("addition_outside_step")
+    def test_cold_contact_crosses_stages(self):
+        x=example("staged-fermentation")
+        plan=compile_plan(x,self.schema)
+        dry=next(e for e in plan["events"] if "contactDurationMicros" in e)
+        self.assertEqual(dry["contactDurationMicros"],ticks(q(3,"d")))
+        f=next(p for p in x["process"] if p.get("id")=="main");f["hops"][0]["contactDuration"]=q(365,"d")
+        self.check("contact_outside_process",x)
+    def test_duplicate_phase_id(self):
+        self.recipe["process"][1]["id"]=self.recipe["process"][2]["id"]="same"
+        self.check("duplicate_phase_id")
+    def test_incomplete_addition_order(self):
+        self.recipe["process"][1]["hops"][0]["order"]=1
+        self.check("invalid_addition_order")
+    def test_untimed_anchors_and_mash_temp_decrease(self):
+        mash=self.recipe["process"][0]
+        mash["rests"].append({"temperature":q(62,"°C"),"duration":q(20,"min")})
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        mash["grist"][0]["timing"]={"beforeEnd":q(0,"min")}
+        self.check("untimed_step")
+    def test_extensions_roundtrip_and_required_blocker(self):
+        x=flat("min");x["extensions"]={"example.data":{"other":"value","mustUnderstand":True}}
+        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        self.assertEqual(rc["extensions"],x["extensions"])
+        self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
+        self.assertEqual(compile_plan(rc,self.schema)["executionBlockers"][0]["code"],"unknown_required_extension")
+    def test_hybrid_only_fields_fail_inverse(self):
+        for field in ("style","source"):
+            x=example("example.min");x["info"][field]={"name":"Test"} if field=="style" else "Source"
+            with self.assertRaisesRegex(ConversionError,"unsupported_hybrid_field"):rc_to_draft(x,self.flat_schema,self.schema)
+        x=example("example.min");x["process"][1]["water"]=q(1,"L")
+        with self.assertRaisesRegex(ConversionError,"unsupported_hybrid_field"):rc_to_draft(x,self.flat_schema,self.schema)
+    def test_old_ambiguous_format_and_hot_culture_fail_closed(self):
+        with self.assertRaisesRegex(ConversionError,"unsupported_source_format"):draft_to_rc({"openBrewVersion":"1.0.0","brew":{}},self.flat_schema,self.schema)
+        x=flat("min");x["steps"][0]["additions"].append(x["steps"][-1]["additions"][0])
+        with self.assertRaisesRegex(ConversionError,"unsupported_culture_placement"):draft_to_rc(x,self.flat_schema,self.schema)
+        x=flat("min");x["steps"][0]["additions"][0]["alphaAcid"]=q(12,"%")
+        with self.assertRaisesRegex(ConversionError,"unsupported_ingredient_field"):draft_to_rc(x,self.flat_schema,self.schema)
+    def test_parser(self):
+        def read(text):return read_json(SimpleNamespace(read_text=lambda **kwargs:text))
+        for bad in ('{"x":1,"x":2}','{"x":NaN}','{"x":1e309}','{"x":1e-999}','{"x":1.00000000000000001}'):
+            with self.assertRaises(ValueError,msg=bad):read(bad)
+        self.assertEqual(read('{"x":1.13}'),{"x":1.13})
+    def test_timestamp_and_localized_names(self):
+        self.recipe["info"]["createdAt"]="2026-12-26T14:00:00"
+        self.check("schema")
+        self.recipe["info"]["createdAt"]="2026-12-26T14:00:00+01:00"
+        self.assertEqual(validate(self.recipe,self.schema),[])
+        self.recipe["info"]["name"]={"de":" "}
+        self.check("schema")
+    def test_compiler_orders_local_events_by_elapsed_time(self):
+        hops=self.recipe["process"][1]["hops"]
+        hops.insert(0,{"name":"Later","quantity":q(2,"g"),"timing":{"beforeEnd":q(0,"min")}})
+        hops.append({"name":"Earlier","quantity":q(2,"g"),"timing":{"afterStart":q(1,"min")}})
+        e=[e for e in compile_plan(self.recipe,self.schema)["events"] if e.get("group")=="hops"]
+        self.assertEqual([x["name"] for x in e],["Earlier","Cascade","Later"])
 
-    def test_three_fixtures_and_native_roundtrip(self):
-        recipes = [p for p in CASES if not p.name.endswith(".schema.json")]
-        self.assertEqual(len(recipes), 3)
-        for path in recipes:
-            with self.subTest(path=path):
-                data = read_json(path)
-                self.assertEqual(validate(data), [])
-                self.assertEqual(json.loads(json.dumps(data, ensure_ascii=False)), data)
-
-    def test_single_hot_cast_out_checkpoint(self):
-        self.assertEqual(self.sample["batch"]["at"], "post_boil_hot")
-        hot = deepcopy(self.sample)
-        legacy = deepcopy(self.sample)
-        legacy["batch"]["at"] = "into_fermenter"
-        self.assertEqual(validate(hot), [])
-        self.assertTrue(any(e["path"] == "/batch/at" for e in validate(legacy)))
-        # Validation preserves values and does not infer a conversion.
-        original = deepcopy(legacy)
-        self.assertTrue(any(e["path"] == "/batch/at" for e in validate(legacy)))
-        self.assertEqual(legacy, original)
-        for invalid in ("pre_boil", "packaged", "", None):
-            data = deepcopy(hot)
-            data["batch"]["at"] = invalid
-            self.assertTrue(any(e["path"] == "/batch/at" for e in validate(data)))
-        missing = deepcopy(hot)
-        del missing["batch"]["at"]
-        self.assertTrue(any(e["path"] == "/batch" for e in validate(missing)))
-        extra = deepcopy(hot)
-        extra["batch"]["fermenterVolume"] = {"value": 18, "unit": "L"}
-        self.assertTrue(any(e["path"] == "/batch" for e in validate(extra)))
-
-    def test_fractional_first_rest_and_sparge(self):
-        self.assertNotIn("waterTemperature", self.sample["steps"][0])
-        self.assertEqual(self.sample["steps"][1]["temperature"]["value"], 50.3)
-        self.assertEqual(self.sample["steps"][3]["water"]["value"], 13.6)
-        self.assertEqual(validate(self.sample), [])
-
-    def test_strike_water_temperature_is_not_a_core_field(self):
-        self.sample["steps"][0]["waterTemperature"] = {"value": 53.3, "unit": "°C"}
-        self.assertTrue(any("waterTemperature" in e["message"] and e["path"] == "/steps/0"
-                            for e in validate(self.sample)))
-        del self.sample["steps"][0]["waterTemperature"]
-        self.assertEqual(validate(self.sample), [])
-
-    def test_mash_water_and_first_rest_temperature_remain_required(self):
-        for index, field in ((0, "water"), (1, "temperature"), (3, "water")):
-            with self.subTest(index=index, field=field):
-                data = deepcopy(self.sample)
-                del data["steps"][index][field]
-                self.assertTrue(any(field in e["message"] and e["path"] == f"/steps/{index}"
-                                    for e in validate(data)))
-
-    def test_optional_sparge_temperature_and_hop_harvest_year(self):
-        del self.sample["steps"][3]["temperature"]
-        hop = next(a for step in self.sample["steps"] for a in step.get("additions", []) if a["kind"] == "hop")
-        self.assertEqual(validate(self.sample), [])
-        hop["harvestYear"] = 2025
-        self.assertEqual(validate(self.sample), [])
-        for bad in (1899, 10000, 2025.5, "2025", None):
-            hop["harvestYear"] = bad
-            self.assertTrue(validate(self.sample))
-        del hop["harvestYear"]
-        malt = next(a for step in self.sample["steps"] for a in step.get("additions", []) if a["kind"] == "fermentable")
-        malt["harvestYear"] = 2025
-        self.assertTrue(validate(self.sample))
-
-    def test_optional_summary_and_target_metrics(self):
-        self.sample["description"] = {"en": "Existing longer brewing notes"}
-        self.assertEqual(validate(self.sample), [])
-        self.sample["summary"] = {"en": "Short sensory overview", "de": "Mild und fruchtig"}
-        self.sample["targets"] = {
-            "finalGravity": {"value": 1.012, "unit": "SG"},
-            "carbonation": {"value": 5.2, "unit": "g/L"},
-        }
-        self.assertEqual(validate(self.sample), [])
-        for bad in ({"en": " "}, {"en": "x" * 1001}, {"English": "text"}, "Not localized", {}):
-            with self.subTest(summary=bad):
-                data = deepcopy(self.sample)
-                data["summary"] = bad
-                self.assertTrue(any(e["path"].startswith("/summary") for e in validate(data)))
-        for key, quantity in (
-            ("finalGravity", {"value": 0.899, "unit": "SG"}),
-            ("finalGravity", {"value": 1.301, "unit": "SG"}),
-            ("finalGravity", {"value": 1.012, "unit": "°P"}),
-            ("carbonation", {"value": -1, "unit": "g/L"}),
-            ("carbonation", {"value": 5.2, "unit": "g"}),
-        ):
-            with self.subTest(key=key, quantity=quantity):
-                data = deepcopy(self.sample)
-                data["targets"][key] = quantity
-                self.assertTrue(any(e["path"].startswith("/targets/" + key) for e in validate(data)))
-        self.sample["targets"]["finalGravity"]["value"] = 0.9
-        self.sample["targets"]["carbonation"]["value"] = 0
-        self.assertEqual(validate(self.sample), [])
-
-    def test_mash_out_optional_hold_and_order(self):
-        phase = {"kind": "mash_out", "temperature": {"value": 78, "unit": "°C"}}
-        self.sample["steps"].insert(3, phase)
-        self.assertEqual(validate(self.sample), [])
-        phase["duration"] = {"value": 5, "unit": "min"}
-        self.assertEqual(validate(self.sample), [])
-        for field in ("temperature",):
-            data = deepcopy(self.sample)
-            del data["steps"][3][field]
-            self.assertTrue(any(e["path"] == "/steps/3" and field in e["message"]
-                                for e in validate(data)))
-        for field, value in (("additions", []), ("duration", {"value": 0, "unit": "min"}),
-                             ("temperature", {"value": 78, "unit": "°F"})):
-            with self.subTest(field=field):
-                data = deepcopy(self.sample)
-                data["steps"][3][field] = value
-                self.assertTrue(any(e["path"].startswith("/steps/3") for e in validate(data)))
-        for misplaced in (1, 5):
-            data = deepcopy(self.sample)
-            moved = data["steps"].pop(3)
-            data["steps"].insert(misplaced, moved)
-            self.assertIn("phase_order", [e["code"] for e in validate(data)])
-
-    def test_missing_hop_weight_reports_nested_path(self):
-        del self.sample["steps"][4]["additions"][0]["quantity"]
-        self.assertTrue(any("quantity" in e["message"] and e["path"].startswith("/steps/4/additions") for e in validate(self.sample)))
-
-    def test_wrong_unit_and_zero_weight(self):
-        for quantity in ({"value": 20, "unit": "L"}, {"value": 0, "unit": "g"}):
-            with self.subTest(quantity=quantity):
-                data = deepcopy(self.sample)
-                data["steps"][4]["additions"][0]["quantity"] = quantity
-                self.assertTrue(validate(data))
-
-    def test_duration_and_anchor_limits(self):
-        data = deepcopy(self.sample)
-        data["steps"][6]["additions"][0]["timing"]["offset"]["value"] = 21
-        self.assertIn("addition_outside_step", [e["code"] for e in validate(data)])
-        self.sample["steps"][4]["additions"][0]["timing"]["anchor"] = "step_end"
-        self.assertIn("untimed_step", [e["code"] for e in validate(self.sample)])
-
-    def test_phase_order(self):
-        self.sample["steps"][3], self.sample["steps"][4] = self.sample["steps"][4], self.sample["steps"][3]
-        self.assertIn("phase_order", [e["code"] for e in validate(self.sample)])
-
-    def test_versions_and_legacy_draft(self):
-        self.sample["openBrewVersion"] = "2.0.0"
-        self.assertTrue(validate(self.sample))
-        self.assertEqual(validate({"openBrewVersion": "1.0.0", "info": {}, "brew": {}})[0]["code"], "legacy_draft")
-
-    def test_author_contact_fields_not_in_portable_core(self):
-        self.sample["author"] = {"displayName": "Example", "phone": "test"}
-        self.assertTrue(validate(self.sample))
-
-    def test_timestamp_format(self):
-        self.sample["createdAt"] = "not-a-timestamp"
-        self.assertTrue(validate(self.sample))
-
-    def test_at_least_one_fermentable_and_culture(self):
-        for kind in ("fermentable", "culture"):
-            data = deepcopy(self.sample)
-            for step in data["steps"]:
-                if "additions" in step:
-                    step["additions"] = [a for a in step["additions"] if a["kind"] != kind]
-            self.assertTrue(validate(data))
-
-    def test_liquid_culture_is_a_volume_not_an_estimated_weight(self):
-        self.sample["steps"][-1]["additions"][0]["quantity"] = {"value": 0.125, "unit": "L"}
-        self.assertEqual(validate(self.sample), [])
-
-    def test_strict_json_input(self):
-        with TemporaryDirectory() as loc:
-            file = Path(loc) / "input.json"
-            for bad in ('{"x":1,"x":2}', '{"x":NaN}', '{"x":1e999}'):
-                file.write_text(bad, encoding="utf-8")
-                with self.assertRaises(ValueError):
-                    read_json(file)
-
-    def test_hot_contact_without_whirlpool_and_explicit_zero(self):
-        self.sample["steps"] = [s for s in self.sample["steps"] if s["kind"] != "whirlpool"]
-        self.assertEqual(validate(self.sample), [])
-        self.sample["postBoilHopContact"]["duration"]["value"] = 0
-        self.assertEqual(validate(self.sample), [])
-        self.sample["postBoilHopContact"]["duration"]["value"] = -1
-        self.assertTrue(any(e["path"] == "/postBoilHopContact/duration/value" for e in validate(self.sample)))
-
-    def test_hot_contact_requires_a_boil_and_valid_temperature(self):
-        data = deepcopy(self.sample)
-        data["steps"] = [s for s in data["steps"] if s["kind"] != "boil"]
-        self.assertIn("post_boil_without_boil", [e["code"] for e in validate(data)])
-        self.sample["postBoilHopContact"]["endTemperature"]["unit"] = "°F"
-        self.assertTrue(any(e["path"].startswith("/postBoilHopContact/endTemperature/") for e in validate(self.sample)))
-
-    def test_step_description_and_optional_malt_color(self):
-        self.assertEqual(validate(self.sample), [])
-        data = deepcopy(self.sample)
-        data["steps"][1]["description"] = "This must be a language map."
-        self.assertTrue(any(e["path"] == "/steps/1/description" for e in validate(data)))
-        self.sample["steps"][0]["additions"][0]["maltColor"]["unit"] = "SRM"
-        self.assertTrue(any(e["path"].startswith("/steps/0/additions/0/maltColor/") for e in validate(self.sample)))
-
-    def test_field_reference_covers_all_schema_fields(self):
-        def fields(node):
-            if isinstance(node, dict):
-                for name, spec in node.get("properties", {}).items():
-                    yield name, spec.get("description")
-                for child in node.values():
-                    yield from fields(child)
-            elif isinstance(node, list):
-                for child in node:
-                    yield from fields(child)
-        doc = (BASE / "FIELDS.md").read_text(encoding="utf-8")
-        for name, description in set(fields(read_json(BASE / "open-brew-1-0-0.schema.json"))):
-            with self.subTest(field=name):
-                self.assertTrue(description)
-                self.assertIn(f"`{name}`", doc)
-
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()

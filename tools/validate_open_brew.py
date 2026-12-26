@@ -1,113 +1,266 @@
-"""Validate a prospective Open Brew 1.0 recipe; no network or data writes."""
+"""Reference validation of Open Brew 1.0.0-rc.1 (no network or writes)."""
 import argparse
 from datetime import datetime
+from decimal import Decimal
+from fractions import Fraction
 import json
+from math import isfinite
 from pathlib import Path
 import re
-import sys
 from jsonschema import Draft202012Validator, FormatChecker
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = ROOT / "v1.0.0/open-brew-1-0-0.schema.json"
-ORDER = {kind: i for i, kind in enumerate(
-    ("mash_in", "mash_rest", "mash_out", "sparge", "first_wort", "boil", "whirlpool", "fermentation", "conditioning")
-)}
-SECONDS = {"s": 1, "min": 60, "h": 3600, "d": 86400}
-FORMATS = FormatChecker()
+ROOT=Path(__file__).resolve().parents[1]
+SCHEMA=ROOT/"v1.0.0/open-brew-1-0-0.schema.json"
+VERSION="1.0.0-rc.1"
+TIME_FACTORS={"s":1000000,"min":60000000,"h":3600000000,"d":86400000000}
+MAX_INTEGER=9007199254740991
+FORMATS=FormatChecker()
 
 @FORMATS.checks("date-time", raises=ValueError)
 def supported_timestamp(value):
-    if not isinstance(value, str):
+    if not isinstance(value,str):
         return True
-    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value):
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])",value):
         return False
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is not None
+    return datetime.fromisoformat(value.replace("Z","+00:00")).tzinfo is not None
 
 def read_json(path):
     def pairs(items):
-        result = {}
-        for key, value in items:
+        result={}
+        for key,value in items:
             if key in result:
                 raise ValueError(f"duplicate JSON key: {key}")
-            result[key] = value
+            result[key]=value
         return result
-
     def reject_constant(value):
         raise ValueError(f"non-JSON number: {value}")
-
     def real(value):
-        from math import isfinite
-        parsed = float(value)
-        if not isfinite(parsed):
-            raise ValueError("number out of range")
+        parsed=float(value)
+        if not isfinite(parsed) or Decimal(str(parsed))!=Decimal(value):
+            raise ValueError("number outside interoperable decimal range")
         return parsed
-
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs,
-                      parse_constant=reject_constant, parse_float=real)
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs,parse_constant=reject_constant,parse_float=real)
 
 def pointer(path):
-    return "".join("/" + str(part).replace("~", "~0").replace("/", "~1") for part in path)
+    return "".join("/"+str(p).replace("~","~0").replace("/","~1") for p in path)
 
-def seconds(quantity):
-    return quantity["value"] * SECONDS[quantity["unit"]]
+def issue(code,path,detail):
+    return {"code":code,"path":pointer(path),"message":detail}
 
-def issue(code, path, detail):
-    return {"code": code, "path": pointer(path), "message": detail}
+def ticks(q):
+    """Integer microseconds in interoperable safe-integer range or ValueError."""
+    count=Fraction(str(q["value"]))*TIME_FACTORS[q["unit"]]
+    if count.denominator!=1 or not 0<=count<=MAX_INTEGER:
+        raise ValueError("Time is not representable as a safe integer number of microseconds.")
+    return int(count)
 
-def validate(recipe):
-    if isinstance(recipe, dict) and recipe.get("openBrewVersion") == "1.0.0" and "brew" in recipe and "info" in recipe and "steps" not in recipe:
-        return [issue("legacy_draft", [], "Earlier 1.0 draft; explicit migration required. Do not invent missing quantities or batch volume.")]
-    schema = read_json(SCHEMA)
-    Draft202012Validator.check_schema(schema)
-    validator = Draft202012Validator(schema, format_checker=FORMATS)
-
-    def format_error(violation):
-        if violation.validator == "oneOf" and isinstance(violation.instance, dict):
-            kind = violation.instance.get("kind")
-            matching = next((i for i, branch in enumerate(violation.validator_value)
-                             if branch.get("properties", {}).get("kind", {}).get("const") == kind), None)
-            if matching is not None:
-                refined = [e for e in violation.context if e.schema_path[0] == matching]
+def _schema_errors(schema,recipe):
+    validator=Draft202012Validator(schema,format_checker=FORMATS)
+    def refine(v):
+        if v.validator=="oneOf" and isinstance(v.instance,dict):
+            phase=v.instance.get("phase")
+            idx=next((i for i,b in enumerate(v.validator_value) if b.get("properties",{}).get("phase",{}).get("const")==phase and phase is not None),None)
+            if idx is not None:
+                refined=[e for e in v.context if e.schema_path and e.schema_path[0]==idx]
                 if refined:
-                    return [result for e in refined for result in format_error(e)]
-        return [issue("schema", violation.absolute_path, violation.message)]
+                    return [r for e in refined for r in refine(e)]
+        if list(v.absolute_path)==["targets"] and v.validator=="not":
+            return [issue("duplicate_gravity_target",v.absolute_path,"Specify originalGravity or originalExtract, not both.")]
+        return [issue("schema",v.absolute_path,v.message)]
+    return sorted([result for e in validator.iter_errors(recipe) for result in refine(e)],key=lambda e:(e["path"],e["code"],e["message"]))
 
-    errors = [result for error in validator.iter_errors(recipe) for result in format_error(error)]
-    if errors:
-        return sorted(errors, key=lambda e: (e["path"], e["message"]))
+def _bounded_numbers(value,path=()):
+    # All JSON number operands must survive interoperable binary64 reading as finite.
+    if isinstance(value,dict):
+        for k,x in value.items():
+            yield from _bounded_numbers(x,(*path,k))
+    elif isinstance(value,list):
+        for i,x in enumerate(value):
+            yield from _bounded_numbers(x,(*path,i))
+    elif type(value) in (float,int):
+        try:
+            if not isfinite(value) or abs(value)>MAX_INTEGER:
+                raise ValueError()
+        except (OverflowError,ValueError):
+            yield issue("invalid_number",path,"Number exceeds finite safe interoperability range.")
 
-    if "postBoilHopContact" in recipe and not any(step["kind"] == "boil" for step in recipe["steps"]):
-        errors.append(issue("post_boil_without_boil", ["postBoilHopContact"], "Post-boil contact needs a boil step."))
-    prior = -1
-    for i, step in enumerate(recipe["steps"]):
-        kind = step["kind"]
-        if ORDER[kind] < prior:
-            errors.append(issue("phase_order", ["steps", i, "kind"], "Step is out of core process order."))
-        prior = ORDER[kind]
-        for j, addition in enumerate(step.get("additions", [])):
-            timing = addition["timing"]
-            offset = seconds(timing["offset"])
-            p = ["steps", i, "additions", j, "timing"]
-            if "duration" not in step:
-                if timing["anchor"] != "step_start" or offset != 0:
-                    errors.append(issue("untimed_step", p, "Only step_start + zero is defined for an untimed step."))
-            elif offset > seconds(step["duration"]):
-                errors.append(issue("addition_outside_step", p, "Addition offset exceeds step duration."))
-    return errors
+GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
+
+def _validate(recipe,schema,compile_events=False):
+    if isinstance(recipe,dict) and recipe.get("openBrewVersion")=="1.0.0" and "process" not in recipe:
+        return [issue("legacy_draft",[],"Earlier 1.0 draft; explicit migration required.")],[]
+    n=list(_bounded_numbers(recipe))
+    if n:return n,[]
+    errs=_schema_errors(schema,recipe)
+    if errs:return errs,[]
+    errors=[];events=[]
+    seen=set();has_mash=False;hot=False;fermentable=False;fermentation=False;pitched=False;cold=False;boils=[]
+    pending_contacts=[]
+    def add(code,p,msg):errors.append(issue(code,p,msg))
+    def time(q,p):
+        try:return ticks(q)
+        except (ValueError,TypeError,OverflowError,KeyError):
+            add("time_precision",p,"Time must be a non-negative, safe integral number of microseconds.")
+            return None
+    def duration(s,p):
+        return time(s["duration"],(*p,"duration")) if "duration" in s else None
+    def collect(s,p,span,kind,untimed=False,first_wort=False):
+        nonlocal fermentable,pitched
+        rows=[]
+        for group in GROUPS:
+            field="firstWortHops" if first_wort and group=="hops" else group
+            for j,a in enumerate(s.get(field,[])):
+                rows.append((a,(*p,field,j),group))
+        ordered=[a.get("order") for a,_,_ in rows]
+        if any(o is not None for o in ordered):
+            if any(o is None for o in ordered) or sorted(ordered)!=list(range(len(rows))):
+                add("invalid_addition_order",p,"When supplied, order must cover all additions in this step exactly once, zero-based.")
+            else:rows.sort(key=lambda e:e[0]["order"])
+        if len(rows)>100:
+            add("too_many_additions",p,"At most 100 additions per local step.")
+        emitted=[]
+        for a,path,group in rows:
+            if group in ("grist","fermentables"):fermentable=True
+            if group=="cultures" and kind=="fermentation":pitched=True
+            timing=a.get("timing",{"afterStart":{"value":0,"unit":"min"}})
+            anchor,=timing
+            offset=time(timing[anchor],(*path,"timing",anchor))
+            if offset is None:continue
+            if untimed and (anchor!="afterStart" or offset!=0):
+                add("untimed_step",(*path,"timing"),"Untimed steps only allow afterStart + zero.")
+                continue
+            if span is not None and offset>span:
+                add("addition_outside_step",(*path,"timing"),"Addition offset exceeds step duration.")
+                continue
+            elapsed=span-offset if anchor=="beforeEnd" and span is not None else offset if anchor=="afterStart" else None
+            residence=None
+            if "contactDuration" in a:
+                residence=time(a["contactDuration"],(*path,"contactDuration"))
+                if residence is not None:
+                    pending_contacts.append((p[1],elapsed,residence,path))
+            if compile_events:
+                event={"kind":"addition","path":pointer(path),"group":group,"name":a["name"],
+                    "quantity":a["quantity"],"anchor":anchor,"offsetMicros":offset,"elapsedMicros":elapsed}
+                if residence is not None:event["contactDurationMicros"]=residence
+                emitted.append(event)
+        # Exact within-step time; equal times retain explicit or canonical group/index order.
+        events.extend(sorted(emitted,key=lambda e:(e["elapsedMicros"] is None,e["elapsedMicros"] or 0)))
+    def first_wort_collect(phase,p):
+        fw=phase.get("firstWort",{})
+        # Retain exact diagnostic paths while combining simultaneous first-wort additions.
+        virtual={k:fw[k] for k in ("fermentables","otherAdditions") if k in fw}
+        if "firstWortHops" in phase:virtual["firstWortHops"]=phase["firstWortHops"]
+        before=len(errors);before_events=len(events)
+        collect(virtual,p,None,"first_wort",True,True)
+        for out in errors[before:]+events[before_events:]:
+            path=out.get("path","")
+            base=pointer(p)
+            tail=path[len(base):]
+            if tail.startswith("/fermentables/") or tail.startswith("/otherAdditions/"):
+                out["path"]=base+"/firstWort"+tail
+    spans=[]
+    for i,phase in enumerate(recipe["process"]):
+        p=("process",i);kind=phase["phase"];span=duration(phase,p)
+        spans.append(span)
+        if "id" in phase:
+            if phase["id"] in seen:add("duplicate_phase_id",(*p,"id"),"Phase ID must be unique.")
+            seen.add(phase["id"])
+        if compile_events:
+            events.append({"kind":"phase","path":pointer(p),"phase":kind,"durationMicros":span})
+        if kind in ("mash","lauter","boil","whirlpool","heat","souring") and cold:
+            add("phase_order",(*p,"phase"),"Hot processing after alcoholic fermentation is outside the core profile.")
+        if kind=="mash":
+            if has_mash or i!=0:
+                add("phase_order",(*p,"phase"),"One initial mash block is defined; reusing wort needs a separate profile.")
+            has_mash=True
+            collect(phase,p,None,kind,True)
+            for j,rest in enumerate(phase.get("rests",[])):
+                rp=(*p,"rests",j)
+                hot=True
+                rest_span=duration(rest,rp)
+                if compile_events:events.append({"kind":"rest","path":pointer(rp),"temperature":rest["temperature"],"durationMicros":rest_span})
+                collect(rest,rp,rest_span,"mash_rest")
+            if "mashOut" in phase:
+                hot=True
+                mop=(*p,"mashOut");mo=phase["mashOut"]
+                out_span=duration(mo,mop)
+                if compile_events:events.append({"kind":"mashOut","path":pointer(mop),"temperature":mo["temperature"],"durationMicros":out_span})
+        elif kind=="lauter":
+            if not has_mash or any(pr["phase"] not in ("mash","lauter") for pr in recipe["process"][:i]):
+                add("phase_order",(*p,"phase"),"Lautering or first-wort additions require the preceding mash process.")
+            if "restingTime" in phase:time(phase["restingTime"],(*p,"restingTime"))
+            if "sparge" in phase:collect(phase["sparge"],(*p,"sparge"),None,"sparge",True)
+            first_wort_collect(phase,p)
+        elif kind in ("boil","heat","whirlpool"):
+            hot=True
+            if kind=="boil":boils.append(i)
+            collect(phase,p,span,kind)
+        elif kind=="souring":
+            if not hot or not any(pr["phase"]=="boil" for pr in recipe["process"][i+1:]):
+                add("phase_order",(*p,"phase"),"Core kettle souring needs prior hot processing and a later boil.")
+            collect(phase,p,span,kind)
+        elif kind=="fermentation":
+            cold=True;fermentation=True
+            collect(phase,p,span,kind)
+        elif kind=="conditioning":
+            if not fermentation:add("phase_order",(*p,"phase"),"Conditioning requires prior alcoholic fermentation.")
+            cold=True
+            collect(phase,p,span,kind)
+        if "maximumDuration" in phase:
+            maximum=time(phase["maximumDuration"],(*p,"maximumDuration"))
+            if maximum is not None:
+                for group in GROUPS:
+                    for j,a in enumerate(phase.get(group,[])):
+                        timing=a.get("timing")
+                        if timing:
+                            anchor,=timing
+                            try:
+                                if ticks(timing[anchor])>maximum:
+                                    add("addition_outside_step",(*p,group,j,"timing"),"Offset exceeds the maximum phase duration.")
+                            except ValueError:pass
+    if not hot:add("missing_hot_process",("process",),"A hot cast-out target needs an actual hot-side process.")
+    if not fermentable:add("missing_fermentable",("process",),"At least one fermentable addition is required.")
+    if not fermentation or not pitched:add("missing_fermentation_culture",("process",),"At least one culture addition in alcoholic fermentation is required.")
+    if "postBoilHopContact" in recipe:
+        time(recipe["postBoilHopContact"]["duration"],("postBoilHopContact","duration"))
+        if not boils:add("post_boil_without_boil",("postBoilHopContact",),"Post-boil contact needs a boil step.")
+    # An explicit cold-hop timer may cross successive fermentation/conditioning phases.
+    # An event-bound phase leaves the actual elapsed contact horizon unknown; do not infer.
+    for i,elapsed,residence,path in pending_contacts:
+        cold_spans=spans[i:]
+        if elapsed is not None and all(s is not None for s in cold_spans):
+            if elapsed+residence>sum(cold_spans):
+                add("contact_outside_process",(*path,"contactDuration"),"Contact duration ends beyond the declared cold-side process.")
+    return sorted(errors,key=lambda e:(e["path"],e["code"],e["message"])),events
+
+def validate(recipe,schema=None):
+    if schema is None:schema=read_json(SCHEMA)
+    return _validate(recipe,schema)[0]
+
+def compile_plan(recipe,schema=None):
+    """Symbolic events, not a second editable wire form or an equipment program."""
+    if schema is None:schema=read_json(SCHEMA)
+    errors,events=_validate(recipe,schema,True)
+    if errors:return {"errors":errors,"events":[],"executionBlockers":[]}
+    blockers=[]
+    for i,p in enumerate(recipe["process"]):
+        if "endCondition" in p:
+            blockers.append(issue("event_bound_phase",("process",i,"endCondition"),"Execution needs a device/profile capable of observing this end condition."))
+    for name,value in recipe.get("extensions",{}).items():
+        if isinstance(value,dict) and value.get("mustUnderstand") is True:
+            blockers.append(issue("unknown_required_extension",("extensions",name),"No compiler implementation is declared for this extension."))
+    return {"errors":[],"events":events,"executionBlockers":blockers}
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("recipes", type=Path, nargs="+")
-    args = parser.parse_args()
-    failed = False
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("recipes",type=Path,nargs="+")
+    args=parser.parse_args();failed=False
     for path in args.recipes:
-        try:
-            errors = validate(read_json(path))
-        except (ValueError, OSError) as exc:
-            errors = [issue("invalid_json", [], str(exc))]
-        failed |= bool(errors)
-        print(json.dumps({"file": str(path), "valid": not errors, "errors": errors}, ensure_ascii=False))
+        try:errors=validate(read_json(path))
+        except (ValueError,OSError) as exc:errors=[issue("invalid_json",[],str(exc))]
+        failed|=bool(errors)
+        print(json.dumps({"file":str(path),"valid":not errors,"errors":errors},ensure_ascii=False))
     return int(failed)
 
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__=="__main__":
+    raise SystemExit(main())

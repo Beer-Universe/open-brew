@@ -1358,6 +1358,10 @@
               },
               "minItems": 0,
               "maxItems": 100
+            },
+            "water": {
+              "$ref": "#/$defs/volume",
+              "description": "Fresh water added at the start of this phase, not total liquid volume."
             }
           },
           "required": [
@@ -1409,6 +1413,10 @@
               },
               "minItems": 0,
               "maxItems": 100
+            },
+            "water": {
+              "$ref": "#/$defs/volume",
+              "description": "Fresh water added at the start of this phase, not total liquid volume."
             }
           },
           "required": [

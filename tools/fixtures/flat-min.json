@@ -1,0 +1,105 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000001",
+  "revision": 1,
+  "name": {
+    "en": "Simple pale ale",
+    "de": "Einfaches Pale Ale"
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "post_boil_hot"
+  },
+  "steps": [
+    {
+      "kind": "mash_in",
+      "water": {
+        "value": 15,
+        "unit": "L"
+      },
+      "additions": [
+        {
+          "kind": "fermentable",
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "mash_rest",
+      "temperature": {
+        "value": 65,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      }
+    },
+    {
+      "kind": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "additions": [
+        {
+          "kind": "hop",
+          "name": "Cascade",
+          "quantity": {
+            "value": 25,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_end",
+            "offset": {
+              "value": 10,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "fermentation",
+      "temperature": {
+        "value": 19,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "d"
+      },
+      "additions": [
+        {
+          "kind": "culture",
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          },
+          "timing": {
+            "anchor": "step_start",
+            "offset": {
+              "value": 0,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
