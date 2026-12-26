@@ -10,6 +10,7 @@
 | batch | volume, at | planned L/mL at the sole hot-out point post_boil_hot; actual fermenter quantity is separate |
 | targets | originalGravity OR originalExtract | optional SG or °P, never two planned truths |
 | targets | finalGravity, bitterness, color, alcohol, carbonation | planned SG, IBU, EBC, %vol, g/L; not measured and not a sugar dose |
+| targets.water | at, calcium, magnesium, sodium, chloride, sulfate, bicarbonate, alkalinity | optional recipe-wide [prepared-water target](WATER.md) before contact with grist or wort; concentrations, not treatment or measured values |
 | root | postBoilHopContact | planned duration after the final boil, optional endTemperature; overlaps possible with whirlpool |
 | process[] | phase, id, label, description | explicit ordered typed phase; optional unique local id, optional localized metadata |
 | mash | water, grist, hops, otherAdditions | initial measured fresh water and initial ingredient quantities |

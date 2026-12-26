@@ -195,6 +195,8 @@ def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
         hybrid_schema=read_json(matched)
     errors=validate(recipe,hybrid_schema)
     if errors:raise ConversionError(errors)
+    if "water" in recipe.get("targets",{}):
+        fail("unsupported_water_target",("targets","water"),"The flat draft has no brewing-water target field.")
     _require_legacy_mash_representation(recipe)
     flat_schema=_pinned_schema(FLAT_SCHEMA,flat_schema)
     for k in ("style","source"):

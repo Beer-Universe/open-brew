@@ -273,11 +273,14 @@
           ],
           "additionalProperties": false,
           "description": "Planned dissolved carbon dioxide concentration in the finished beer, not the priming sugar dose."
+        },
+        "water": {
+          "$ref": "#/$defs/brewingWaterTarget"
         }
       },
       "required": [],
       "additionalProperties": false,
-      "description": "Optional planned outcome estimates, not actual batch measurements.",
+      "description": "Optional recipe targets, not actual measurements.",
       "not": {
         "required": [
           "originalGravity",
@@ -1843,6 +1846,85 @@
           "additionalProperties": false
         }
       ]
+    },
+    "waterIonConcentration": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "mg/L"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "Mass concentration of the named dissolved ion in the prepared brewing water."
+    },
+    "brewingWaterTarget": {
+      "type": "object",
+      "description": "Optional recipe-wide target for the chemistry of prepared brewing water. A missing concentration is unspecified, not zero. No source water, treatment, process pH, or volumes.",
+      "properties": {
+        "at": {
+          "const": "before_grist_or_wort_contact",
+          "description": "Prepared brewing water immediately before contact with grist or wort."
+        },
+        "calcium": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned calcium ion (Ca²⁺) mass concentration."
+        },
+        "magnesium": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned magnesium ion (Mg²⁺) mass concentration."
+        },
+        "sodium": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned sodium ion (Na⁺) mass concentration."
+        },
+        "chloride": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned chloride ion (Cl⁻) mass concentration, not chlorine or chloride salt."
+        },
+        "sulfate": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned sulfate ion (SO₄²⁻) mass concentration, not sulfur or sulfate salt."
+        },
+        "bicarbonate": {
+          "$ref": "#/$defs/waterIonConcentration",
+          "description": "Planned bicarbonate ion (HCO₃⁻) mass concentration, not alkalinity as CaCO₃."
+        },
+        "alkalinity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "enum": [
+                "mg/L as CaCO3"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned total alkalinity expressed as calcium carbonate equivalent; not bicarbonate concentration or hardness."
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "minProperties": 2,
+      "additionalProperties": false
     }
   }
 }
