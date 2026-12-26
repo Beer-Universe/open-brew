@@ -2,7 +2,7 @@
 
 **Candidate, not a released stable standard.** The original fixed-phase format and the flat draft both used the incompatible marker `1.0.0`. Do not select either by version alone; pass the exact pinned predecessor to an explicit importer. The schema here is the proposed new native contract. The previous flat schema is kept byte-exact in `open-brew-1-0-0.flat-draft.schema.json` for the migration tooling only.
 
-- [Schema](open-brew-1-0-0.schema.json), [field reference](FIELDS.md).
+- [Schema](open-brew-1-0-0.schema.json), [field reference](FIELDS.md), [menschenlesbarer Rezept- und Prozessleitfaden](PROZESS.md).
 - [Minimal pale ale](open-brew-1-0-0.example.min.json), [optional hop contact and first wort](open-brew-1-0-0.example.json), [multistage fermentation and dry hops](open-brew-1-0-0.staged-fermentation.json), [kettle-sour profile](open-brew-1-0-0.kettle-sour.example.json). Examples are synthetic format fixtures, not tested brewing instructions.
 
 ## Canonical representation
