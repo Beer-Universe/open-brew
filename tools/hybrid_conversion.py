@@ -6,9 +6,9 @@ Omitted and empty ingredient lists have the same meaning.
 """
 from copy import deepcopy
 try:
-    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
+    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions,INGREDIENT_FACTS
 except ImportError:
-    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
+    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions,INGREDIENT_FACTS
 
 FLAT_SCHEMA=HISTORICAL/"flat-draft.schema.json"
 ORDER={name:i for i,name in enumerate(("mash_in","mash_rest","mash_out","sparge","first_wort","boil","whirlpool","fermentation","conditioning"))}
@@ -132,8 +132,11 @@ def _legacy_additions(s,p,first=False):
             actual="firstWortHops"
         else:actual=group
         for j,a in enumerate(values):
-            path=(*p,actual,j)
+            path=(*p,"firstWort",actual,j) if first and group!="hops" else (*p,actual,j)
             fields=deepcopy(a)
+            for field in INGREDIENT_FACTS:
+                if field in fields:
+                    fail("unsupported_hybrid_field",(*path,field),"This ingredient fact has no field in the pinned flat draft.")
             if "contactDuration" in fields:
                 fail("unsupported_hybrid_field",(*path,"contactDuration"),"The flat draft has no independent hop-contact duration.")
             idx=fields.pop("order",None)

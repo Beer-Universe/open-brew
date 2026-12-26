@@ -27,8 +27,12 @@
 | fermentation | temperature, cultures, duration XOR endCondition, maximumDuration | alcoholic fermentation at temperature; optional SG condition, same material stream across repeated blocks |
 | conditioning | temperature, duration | later conditioning of same stream |
 | typed ingredients | name, quantity, timing, order | name; dimension-specific dose; anchor XOR; optional zero-based source interleaving |
-| hop | alphaAcid, harvestYear, contactDuration | optional hop data; contactDuration is cold-side only |
-| fermentable | maltColor | material EBC, not the finished beer color |
+| typed ingredients | manufacturer, productRef | optional display manufacturer and exact namespaced product identity (system + id), independent of human name |
+| hop | alphaAcid, harvestYear, contactDuration, form | optional hop data; contactDuration is cold-side only; pellet/whole_cone/plug/extract form |
+| fermentable | maltColor, material | material EBC, not finished beer color; optional malt/grain/adjunct/extract/sugar type |
+| fermentable | extractYield | optional extract mass %, 0–100; mandatory explicit fine_grind_dry, dry_matter or as_supplied basis when present |
+| fermentable | diastaticPower | nonnegative WK or Lintner; zero known; not applicable to explicitly extract/sugar/adjunct |
+| culture | form, strainRef, viableCellCount | dry/liquid; independently identified namespaced strain; optional planned positive whole viable cell count (cells), not mass/volume or concentration |
 | extensions | namespaced keys | optional opaque JSON; unknown mustUnderstand=true blocks compiler readiness |
 
 ## Explicit predecessor mapping
@@ -50,4 +54,4 @@
 | unsupported/invalid legacy alphaAcid on non-hop or hot culture | blocking diagnostic, no guessed reinterpretation |
 | unresolved old shape, missing physical values, conflicting targets | blocking diagnostic; preserve original for explicit review |
 
-The earlier original fixed-phase design's named blocks and terms informed this grouped draft. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, pH, water chemistry, equipment, treatment, starter and hop form need a separate scoped field review. No untyped original values are converted to different meanings or invented. Grouped-format features, including explicit mash transitions, do not masquerade as flat-draft data on reverse translation. Older versions sharing `1.0.0` require a known source pin and separate adapter; never select by marker alone.
+The earlier original fixed-phase design's named blocks and terms informed this grouped draft. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, pH, water chemistry, equipment, treatment and starter need a separate scoped field review. New optional ingredient facts are described with examples and source-format mappings in [INGREDIENTS.md](INGREDIENTS.md); historical downcasts reject any unrepresentable new fact. No untyped original values are converted to different meanings or invented. Grouped-format features, including explicit mash transitions, do not masquerade as flat-draft data on reverse translation. Older versions sharing `1.0.0` require a known source pin and separate adapter; never select by marker alone.

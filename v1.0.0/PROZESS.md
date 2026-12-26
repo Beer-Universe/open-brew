@@ -95,13 +95,15 @@ Abkürzungen in der Tabelle: **F** = `fermentables` (vergärbarer Rohstoff), **H
 
 ### Zutaten und Timing
 
-Jeder Eintrag braucht `name` (1–160 Zeichen, keine Katalog-ID) und `quantity`. Gruppenzugehörigkeit ist seine fachliche Rolle. Keine erfundene Masse pro Hopfengabe, keine „Packung“ als ml, kein Gewicht aus einem Namen erraten.
+Für die erweiterten, weiterhin optionalen [Zutaten-Fachdaten](INGREDIENTS.md) sind Einheiten, unterschiedliche Identitäten, Extraktbasis, bekannte Nullwerte und Konvertierungsgrenzen ausdrücklich definiert.
+
+Jeder Eintrag braucht `name` (1–160 Zeichen, keine Katalog-ID) und `quantity`. Gruppenzugehörigkeit ist seine fachliche Rolle. Optional kommen `manufacturer` (Hersteller/Labor) und `productRef` (exakt bekannte Katalogkennung aus `system` + `id`) hinzu. Der Name bleibt erhalten. Keine erfundene Masse pro Hopfengabe, keine „Packung“ als ml, kein Gewicht oder keine Identität aus einem Namen erraten.
 
 | Gruppe | Einheit der Dosis | Optionale Zusatzfelder |
 |---|---|---|
-| `grist`, `fermentables` | `kg`, `g`, `mg` | `maltColor` in `EBC` für die Farbe des Rohstoffs. `grist` steht nur am Maischbeginn. |
-| `hops`, `firstWortHops` | `kg`, `g`, `mg` | `alphaAcid` in `%` (0–100), `harvestYear` (1900–9999). In Gär-/Konditionierungsblöcken zusätzlich `contactDuration`: Dauer ab Zugabe, kann über den aktuellen Kaltblock hinausreichen. |
-| `cultures` | Masse oder Volumen | Gemeinsames Timing und optionale Reihenfolge. Kultur in Kesselsäuerung ersetzt keine Gärkultur. |
+| `grist`, `fermentables` | `kg`, `g`, `mg` | `maltColor` in `EBC` für die Rohstofffarbe, `material` (Malz/Getreide/sonstiger Rohstoff/Extrakt/Zucker), `extractYield` in % mit expliziter Basis, `diastaticPower` in WK/Lintner. `grist` steht nur am Maischbeginn. |
+| `hops`, `firstWortHops` | `kg`, `g`, `mg` | `alphaAcid` in `%` (0–100), `harvestYear` (1900–9999), `form` (Pellet/Dolde/Plug/Extrakt). In Gär-/Konditionierungsblöcken zusätzlich `contactDuration`: Dauer ab Zugabe, kann über den aktuellen Kaltblock hinausreichen. |
+| `cultures` | Masse oder Volumen | Optional `form` (trocken/flüssig), `strainRef` (eigene bestätigte Stammkennung) und `viableCellCount` (geplante ganze Anzahl lebender Zellen); kein Ersatz für die physische Dosis. Kultur in Kesselsäuerung ersetzt keine Gärkultur. |
 | `otherAdditions` | Masse oder Volumen | Gemeinsames Timing und optionale Reihenfolge. Beispielsweise Gewürze, aber ohne standardisierte Unterkategorie oder Wasser-Ionenbilanz. |
 
 `timing` ist exakt einer der beiden Anker `afterStart` oder `beforeEnd`, jeweils ein nichtnegativer Zeitversatz. Er gilt **lokal** für den einschließenden Schritt/die Rast. Bei einem bekannten Schritt von 60 min ist `beforeEnd: 10 min` fachlich dasselbe Ereignis wie `afterStart: 50 min`, aber nicht dieselbe Darstellung. Bei ereignisgesteuertem Ende ist der absolute Zeitpunkt vorab unbekannt und wird nicht erfunden. Der Offset darf die bekannte Dauer bzw. eine deklarierte Maximaldauer nicht überschreiten.

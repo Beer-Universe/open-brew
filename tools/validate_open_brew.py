@@ -122,6 +122,12 @@ def _bounded_numbers(value,path=(),opaque=False):
 
 GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
 
+# These recipe-local ingredient facts do not alter timing or the physical dose.
+# They are emitted unchanged for downstream identity resolution and calculations.
+INGREDIENT_FACTS=("manufacturer","productRef","material","extractYield","diastaticPower",
+                  "form","strainRef","viableCellCount")
+
+
 def mash_transitions(phase,path):
     """Yield rest/mash-out targets and exact paths to their declared transitions."""
     if phase.get("phase")!="mash":return
@@ -207,6 +213,7 @@ def _validate(recipe,schema,compile_events=False):
             if compile_events:
                 event={"kind":"addition","path":pointer(path),"group":group,"name":a["name"],
                     "quantity":a["quantity"],"anchor":anchor,"offsetMicros":offset,"elapsedMicros":elapsed}
+                event.update({field:a[field] for field in INGREDIENT_FACTS if field in a})
                 if residence is not None:event["contactDurationMicros"]=residence
                 emitted.append(event)
         # Exact within-step time; equal times retain explicit or canonical group/index order.

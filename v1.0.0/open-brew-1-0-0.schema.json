@@ -597,7 +597,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "$ref": "#/$defs/mass",
@@ -630,6 +630,33 @@
           ],
           "additionalProperties": false,
           "description": "Color of this fermentable malt in EBC, not the finished beer color."
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "material": {
+          "enum": [
+            "malt",
+            "grain",
+            "adjunct",
+            "extract",
+            "sugar"
+          ],
+          "description": "Optional material category: malted grain, unmalted grain, other fermentable material (excluding the other four), malt/wort extract, or isolated sugar/sugar preparation. Not a process role."
+        },
+        "extractYield": {
+          "$ref": "#/$defs/extractYield"
+        },
+        "diastaticPower": {
+          "$ref": "#/$defs/diastaticPower"
         }
       },
       "required": [
@@ -637,7 +664,40 @@
         "quantity",
         "timing"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "material"
+            ],
+            "properties": {
+              "material": {
+                "enum": [
+                  "adjunct",
+                  "extract",
+                  "sugar"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "extractYield": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "dry_matter",
+                      "as_supplied"
+                    ]
+                  }
+                }
+              },
+              "diastaticPower": false
+            }
+          }
+        }
+      ]
     },
     "fermentableAtStart": {
       "type": "object",
@@ -647,7 +707,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "$ref": "#/$defs/mass",
@@ -680,13 +740,73 @@
           ],
           "additionalProperties": false,
           "description": "Color of this fermentable malt in EBC, not the finished beer color."
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "material": {
+          "enum": [
+            "malt",
+            "grain",
+            "adjunct",
+            "extract",
+            "sugar"
+          ],
+          "description": "Optional material category: malted grain, unmalted grain, other fermentable material (excluding the other four), malt/wort extract, or isolated sugar/sugar preparation. Not a process role."
+        },
+        "extractYield": {
+          "$ref": "#/$defs/extractYield"
+        },
+        "diastaticPower": {
+          "$ref": "#/$defs/diastaticPower"
         }
       },
       "required": [
         "name",
         "quantity"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "material"
+            ],
+            "properties": {
+              "material": {
+                "enum": [
+                  "adjunct",
+                  "extract",
+                  "sugar"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "extractYield": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "dry_matter",
+                      "as_supplied"
+                    ]
+                  }
+                }
+              },
+              "diastaticPower": false
+            }
+          }
+        }
+      ]
     },
     "hop": {
       "type": "object",
@@ -696,7 +816,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "$ref": "#/$defs/mass",
@@ -738,6 +858,26 @@
           "minimum": 1900,
           "maximum": 9999,
           "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "form": {
+          "enum": [
+            "pellet",
+            "whole_cone",
+            "plug",
+            "extract"
+          ],
+          "description": "Physical hop product form, independent of addition phase and purpose. No default."
         }
       },
       "required": [
@@ -755,7 +895,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "$ref": "#/$defs/mass",
@@ -797,6 +937,26 @@
           "minimum": 1900,
           "maximum": 9999,
           "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "form": {
+          "enum": [
+            "pellet",
+            "whole_cone",
+            "plug",
+            "extract"
+          ],
+          "description": "Physical hop product form, independent of addition phase and purpose. No default."
         }
       },
       "required": [
@@ -813,7 +973,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "$ref": "#/$defs/mass",
@@ -858,6 +1018,26 @@
         },
         "contactDuration": {
           "$ref": "#/$defs/duration"
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "form": {
+          "enum": [
+            "pellet",
+            "whole_cone",
+            "plug",
+            "extract"
+          ],
+          "description": "Physical hop product form, independent of addition phase and purpose. No default."
         }
       },
       "required": [
@@ -875,7 +1055,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "oneOf": [
@@ -895,6 +1075,31 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 99
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "form": {
+          "enum": [
+            "dry",
+            "liquid"
+          ],
+          "description": "Known physical form of the specified culture dose; e.g. a weighed dry product before rehydration, versus a liquid culture inoculum. Does not determine or convert the quantity dimension."
+        },
+        "strainRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact independently known microbial strain identity; distinct from productRef. Do not infer identity from a product name."
+        },
+        "viableCellCount": {
+          "$ref": "#/$defs/viableCellCount"
         }
       },
       "required": [
@@ -912,7 +1117,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "oneOf": [
@@ -932,6 +1137,31 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 99
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
+        },
+        "form": {
+          "enum": [
+            "dry",
+            "liquid"
+          ],
+          "description": "Known physical form of the specified culture dose; e.g. a weighed dry product before rehydration, versus a liquid culture inoculum. Does not determine or convert the quantity dimension."
+        },
+        "strainRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact independently known microbial strain identity; distinct from productRef. Do not infer identity from a product name."
+        },
+        "viableCellCount": {
+          "$ref": "#/$defs/viableCellCount"
         }
       },
       "required": [
@@ -948,7 +1178,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "type": "object",
@@ -983,6 +1213,17 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 99
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
         }
       },
       "required": [
@@ -1000,7 +1241,7 @@
           "minLength": 1,
           "maxLength": 160,
           "pattern": "\\S",
-          "description": "Localized recipe title."
+          "description": "Human-readable ingredient name, retained even when a product reference is present."
         },
         "quantity": {
           "type": "object",
@@ -1035,6 +1276,17 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 99
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Optional manufacturer or producing laboratory name (not retailer); display attribution, not an identifier."
+        },
+        "productRef": {
+          "$ref": "#/$defs/ingredientRef",
+          "description": "Optional exact product identity in a documented catalogue namespace; not a strain identity."
         }
       },
       "required": [
@@ -1843,6 +2095,98 @@
           "additionalProperties": false
         }
       ]
+    },
+    "ingredientRef": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+(?![\\s\\S])",
+          "description": "Stable, documented dot-separated identifier namespace, not a display name."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f])?(?![\\s\\S])",
+          "description": "Opaque case-sensitive identifier in that namespace. Keep leading zeros; no numeric coercion, control characters or surrounding whitespace."
+        }
+      },
+      "required": [
+        "system",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "extractYield": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Mass percentage of extract obtainable by the stated basis; not fermentability or brewhouse efficiency."
+        },
+        "unit": {
+          "const": "%"
+        },
+        "basis": {
+          "enum": [
+            "fine_grind_dry",
+            "dry_matter",
+            "as_supplied"
+          ],
+          "description": "Fine-ground laboratory extract per dry matter; dry-matter extract without asserted grind method; or extract per as-supplied mass, respectively."
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "diastaticPower": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "WK",
+            "Lintner"
+          ],
+          "description": "Degrees Windisch-Kolbach or degrees Lintner, respectively; preserve the supplied unit."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "Ingredient diastatic power (enzyme activity potential); zero is a known value, not missing information."
+    },
+    "viableCellCount": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Planned total viable cells in this particular addition (whole count), not cells per gram/mL and not a measurement of the actual brew."
+        },
+        "unit": {
+          "const": "cells"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
     }
   }
 }
