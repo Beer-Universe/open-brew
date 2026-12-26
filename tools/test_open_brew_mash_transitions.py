@@ -1,16 +1,20 @@
 from copy import deepcopy
 from decimal import Decimal
+from hashlib import sha1
 import unittest
 
 from jsonschema import Draft202012Validator
 
-from hybrid_conversion import ConversionError, rc1_to_rc2, rc2_to_rc1, rc_to_draft
-from test_open_brew import example, q
-from validate_open_brew import RC2_SCHEMA, RC2_VERSION, SCHEMA, compile_plan, read_json, ticks, validate
+from hybrid_conversion import (
+    ConversionError, FLAT_SCHEMA, draft_to_rc, flat_to_current, rc1_to_rc2, rc2_to_rc1,
+    rc1_to_current, rc2_to_current, current_to_rc1, current_to_rc2, rc_to_draft,
+)
+from test_open_brew import example, flat, q
+from validate_open_brew import RC1_SCHEMA, RC2_SCHEMA, RC1_VERSION, RC2_VERSION, SCHEMA, VERSION, compile_plan, read_json, ticks, validate
 
 
 def draft(name):
-    return read_json(RC2_SCHEMA.parent / (name + ".example.json"))
+    return read_json(SCHEMA.parent / ("open-brew-1-0-0." + name + ".example.json"))
 
 
 class MashTransitionTests(unittest.TestCase):
@@ -23,16 +27,16 @@ class MashTransitionTests(unittest.TestCase):
         errors = validate(self.recipe if recipe is None else recipe)
         self.assertIn((code, path), {(e["code"], e["path"]) for e in errors}, errors)
 
-    def test_schema_portable_and_scope_exact(self):
-        rc1 = read_json(SCHEMA)
+    def test_schema_portable_and_grouped_rc2_fields_retained(self):
+        current = read_json(SCHEMA)
         rc2 = read_json(RC2_SCHEMA)
-        Draft202012Validator.check_schema(rc2)
-        rc2["title"] = rc1["title"]
-        rc2["properties"]["openBrewVersion"] = rc1["properties"]["openBrewVersion"]
-        del rc2["$defs"]["mashTransition"]
-        for target in ("mashRest", "mashOut"):
-            del rc2["$defs"][target]["properties"]["transition"]
-        self.assertEqual(rc2, rc1)
+        Draft202012Validator.check_schema(current)
+        self.assertEqual(current["properties"]["openBrewVersion"]["const"], VERSION)
+        self.assertEqual(set(rc2["$defs"]["mashTransition"]["oneOf"][0]["properties"]),
+                         set(current["$defs"]["mashTransition"]["oneOf"][0]["properties"]))
+        self.assertEqual(rc2["$defs"]["mashTransition"], current["$defs"]["mashTransition"])
+        self.assertEqual(rc2["$defs"]["mashRest"], current["$defs"]["mashRest"])
+        self.assertEqual(rc2["$defs"]["mashOut"], current["$defs"]["mashOut"])
 
     def test_examples_are_valid_and_use_distinct_draws(self):
         expected = {
@@ -137,31 +141,86 @@ class MashTransitionTests(unittest.TestCase):
         self.recipe["postBoilHopContact"] = {"duration": q(5, "min")}
         self.check_error("post_boil_without_boil", "/postBoilHopContact")
 
-    def test_rc1_same_schema_fixtures_unchanged_and_versions_strict(self):
-        rc1_schema = read_json(SCHEMA)
+    def test_current_examples_and_explicit_historical_translations(self):
+        rc1_schema = read_json(RC1_SCHEMA)
         rc2_schema = read_json(RC2_SCHEMA)
         for name in ("example.min", "example", "staged-fermentation", "kettle-sour.example"):
             x = example(name)
-            upgraded = rc1_to_rc2(x)
-            self.assertEqual(upgraded["openBrewVersion"], RC2_VERSION)
+            rc1 = current_to_rc1(x)
+            rc2 = current_to_rc2(x)
+            self.assertEqual(x["openBrewVersion"], VERSION)
+            self.assertEqual(rc1["openBrewVersion"], RC1_VERSION)
+            self.assertEqual(rc2["openBrewVersion"], RC2_VERSION)
             self.assertEqual(validate(x), [])
-            self.assertEqual(validate(upgraded, rc2_schema), [])
-            self.assertEqual(rc2_to_rc1(upgraded), x)
+            self.assertEqual(validate(rc1, rc1_schema), [])
+            self.assertEqual(validate(rc2, rc2_schema), [])
+            self.assertEqual(rc1_to_current(rc1), x)
+            self.assertEqual(rc2_to_current(rc2), x)
+            self.assertEqual(rc1_to_rc2(rc1), rc2)
+            self.assertEqual(rc2_to_rc1(rc2), rc1)
+            self.assertTrue(validate(rc1))
+            self.assertTrue(validate(rc2))
             self.assertTrue(validate(x, rc2_schema))
-            self.assertTrue(validate(upgraded, rc1_schema))
-        self.recipe["openBrewVersion"] = "1.0.0-rc.1"
-        self.check_error("schema", "/process/0/rests/1")
+        self.recipe["openBrewVersion"] = RC1_VERSION
+        errors = validate(self.recipe, rc1_schema)
+        self.assertIn(("schema", "/process/0/rests/1"), {(e["code"], e["path"]) for e in errors})
+
+    def test_rc2_decoction_kept_exactly_by_explicit_import(self):
+        rc2 = current_to_rc2(self.recipe)
+        self.assertEqual(rc2_to_current(rc2), self.recipe)
+        with self.assertRaisesRegex(ConversionError, "unsupported_mash_transition"):
+            current_to_rc1(self.recipe)
+        with self.assertRaisesRegex(ConversionError, "unsupported_mash_transition"):
+            rc2_to_rc1(rc2)
+
+    def test_historical_schema_pins_exact_bytes(self):
+        for path, expected in (
+            (FLAT_SCHEMA, "1c60a49849c7c3e3f0028b66c364aef6f734f674"),
+            (RC1_SCHEMA, "caff813f844b2c9457624f9430e2dead21a9e4f8"),
+            (RC2_SCHEMA, "cb0e80e9a8045cc3a24bf931ee4686095821e324"),
+        ):
+            data = path.read_bytes()
+            self.assertEqual(sha1(f"blob {len(data)}\0".encode()+data).hexdigest(), expected)
+
+    def test_shared_version_marker_does_not_choose_importer(self):
+        historical = flat("min")
+        self.assertEqual(historical["openBrewVersion"], VERSION)
+        self.check_error("legacy_draft", "", historical)
+        fixed_shape = {"openBrewVersion": VERSION, "name": {"de": "Frühere Form"}, "mash": {}}
+        self.check_error("legacy_draft", "", fixed_shape)
+        for wrong in (fixed_shape, self.recipe):
+            with self.assertRaisesRegex(ConversionError, "unsupported_source_format"):
+                flat_to_current(wrong)
+        for mixed in ({**self.recipe, "steps": historical["steps"]},
+                      {**historical, "info": self.recipe["info"]}):
+            self.check_error("ambiguous_format", "", mixed)
+            with self.assertRaisesRegex(ConversionError, "unsupported_source_format"):
+                flat_to_current(mixed)
+        self.assertEqual(validate(flat_to_current(historical)), [])
+        self.assertTrue(validate(draft_to_rc(historical)))
+        self.assertEqual(validate(self.recipe), [])
+
+    def test_importers_do_not_accept_edited_source_schema(self):
+        loose = read_json(FLAT_SCHEMA)
+        loose["additionalProperties"] = True
+        with self.assertRaisesRegex(ConversionError, "unsupported_schema_pin"):
+            flat_to_current(flat("min"), loose)
+        loose = read_json(SCHEMA)
+        loose["additionalProperties"] = True
+        with self.assertRaisesRegex(ConversionError, "unsupported_schema_pin"):
+            rc_to_draft(example("example.min"), hybrid_schema=loose)
 
     def test_version_marker_upgrade_preserves_opaque_numbers_and_data(self):
         x = example("example.min")
         x["extensions"] = {"example.exact": {"huge": 9007199254740993901, "exp": Decimal("1e999")}}
         original = deepcopy(x)
-        changed = rc1_to_rc2(x)
+        changed = current_to_rc2(x)
         self.assertEqual(x, original)
-        self.assertEqual(rc2_to_rc1(changed), original)
+        self.assertEqual(rc2_to_current(changed), original)
+        self.assertEqual(rc1_to_current(current_to_rc1(x)), original)
 
     def test_downgrade_and_flat_export_fail_closed_for_both_methods(self):
-        for converter in (rc2_to_rc1, rc_to_draft):
+        for converter in (current_to_rc1, rc_to_draft):
             for name in ("decoction-single", "decoction-mash-out"):
                 with self.subTest(converter=converter.__name__, name=name):
                     with self.assertRaises(ConversionError) as err:
@@ -173,9 +232,12 @@ class MashTransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ConversionError, "/process/0/mashOut/transition"):
                 converter(no_infusion)
 
-    def test_no_transition_rc2_flat_export_is_same_as_rc1(self):
+    def test_no_transition_historical_flat_export_is_same_as_current(self):
         x = example("example.min")
-        self.assertEqual(rc_to_draft(rc1_to_rc2(x)), rc_to_draft(x))
+        self.assertEqual(rc_to_draft(current_to_rc1(x), hybrid_schema=read_json(RC1_SCHEMA)), rc_to_draft(x))
+        self.assertEqual(rc_to_draft(current_to_rc2(x), hybrid_schema=read_json(RC2_SCHEMA)), rc_to_draft(x))
+        with self.assertRaises(ConversionError):
+            rc_to_draft(current_to_rc2(x))
 
 
 if __name__ == "__main__":

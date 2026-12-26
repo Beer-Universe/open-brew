@@ -1,18 +1,16 @@
-"""Strict translation between the pinned flat draft and grouped RC1.
+"""Strict, explicit translation between the pinned historical formats and grouped 1.0.0 draft.
 
 Conversion is not a second canonical store. Unrepresentable data raise structured
 diagnostics; originals and incomplete imports belong in a separate review archive.
 Omitted and empty ingredient lists have the same meaning.
 """
 from copy import deepcopy
-from pathlib import Path
 try:
-    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC2_VERSION,RC2_SCHEMA,mash_transitions
+    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
 except ImportError:
-    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC2_VERSION,RC2_SCHEMA,mash_transitions
+    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
 
-ROOT=Path(__file__).resolve().parents[1]
-FLAT_SCHEMA=ROOT/"v1.0.0/open-brew-1-0-0.flat-draft.schema.json"
+FLAT_SCHEMA=HISTORICAL/"flat-draft.schema.json"
 ORDER={name:i for i,name in enumerate(("mash_in","mash_rest","mash_out","sparge","first_wort","boil","whirlpool","fermentation","conditioning"))}
 INFO_KEYS=("name","summary","description","author","createdAt","updatedAt")
 ROOT_KEYS=("recipeId","revision","batch","targets","extensions","postBoilHopContact")
@@ -82,12 +80,20 @@ def _move_additions(step,path,initial=False,untimed=False):
         for index,(_,a) in enumerate(original_order):a["order"]=index
     return {g:out[g] for g in CANONICAL_GROUPS if g in out}
 
+def _pinned_schema(path,supplied=None):
+    pinned=read_json(path)
+    if supplied is not None and supplied!=pinned:
+        fail("unsupported_schema_pin",(),"Use the exact historical/current schema selected by the explicit adapter.")
+    return pinned
+
 def draft_to_rc(recipe,flat_schema=None,hybrid_schema=None):
-    if not isinstance(recipe,dict) or recipe.get("openBrewVersion")!="1.0.0" or "steps" not in recipe or "process" in recipe:
-        fail("unsupported_source_format",(),"Expected the explicitly pinned flat 1.0.0 draft (not the older fixed-phase document).")
-    if flat_schema is None:flat_schema=read_json(FLAT_SCHEMA)
+    """Historical flat -> RC1. Keep this explicit adapter for regression and migration."""
+    if not isinstance(recipe,dict) or recipe.get("openBrewVersion")!="1.0.0" or "steps" not in recipe or "process" in recipe or "info" in recipe:
+        fail("unsupported_source_format",(),"Expected the explicitly pinned flat 1.0.0 draft (not the older fixed-phase or mixed document).")
+    flat_schema=_pinned_schema(FLAT_SCHEMA,flat_schema)
+    hybrid_schema=_pinned_schema(RC1_SCHEMA,hybrid_schema)
     _validate_flat(recipe,flat_schema)
-    out={"openBrewVersion":VERSION,**copy_keys(recipe,("recipeId","revision")),"info":copy_keys(recipe,INFO_KEYS),**copy_keys(recipe,("batch","targets","extensions","postBoilHopContact")),"process":[]}
+    out={"openBrewVersion":RC1_VERSION,**copy_keys(recipe,("recipeId","revision")),"info":copy_keys(recipe,INFO_KEYS),**copy_keys(recipe,("batch","targets","extensions","postBoilHopContact")),"process":[]}
     phases=out["process"]
     for i,s in enumerate(recipe["steps"]):
         p=("steps",i);kind=s["kind"]
@@ -148,28 +154,49 @@ def _require_legacy_mash_representation(recipe):
         for _,path in mash_transitions(s,("process",i)):
             fail("unsupported_mash_transition",path,"The target contract cannot preserve this mash transition.")
 
-def rc1_to_rc2(recipe):
-    errors=validate(recipe,read_json(SCHEMA))
+def _change_version(recipe,source,target,version,require_no_mash_transition=False):
+    errors=validate(recipe,read_json(source))
     if errors:raise ConversionError(errors)
-    result={**deepcopy(recipe),"openBrewVersion":RC2_VERSION}
-    errors=validate(result,read_json(RC2_SCHEMA))
+    if require_no_mash_transition:_require_legacy_mash_representation(recipe)
+    result={**deepcopy(recipe),"openBrewVersion":version}
+    errors=validate(result,read_json(target))
     if errors:raise ConversionError(errors)
     return result
+
+def rc1_to_rc2(recipe):
+    return _change_version(recipe,RC1_SCHEMA,RC2_SCHEMA,RC2_VERSION)
 
 def rc2_to_rc1(recipe):
-    errors=validate(recipe,read_json(RC2_SCHEMA))
-    if errors:raise ConversionError(errors)
-    _require_legacy_mash_representation(recipe)
-    result={**deepcopy(recipe),"openBrewVersion":VERSION}
-    errors=validate(result,read_json(SCHEMA))
-    if errors:raise ConversionError(errors)
-    return result
+    return _change_version(recipe,RC2_SCHEMA,RC1_SCHEMA,RC1_VERSION,True)
+
+def rc1_to_current(recipe):
+    return _change_version(recipe,RC1_SCHEMA,SCHEMA,VERSION)
+
+def rc2_to_current(recipe):
+    return _change_version(recipe,RC2_SCHEMA,SCHEMA,VERSION)
+
+def current_to_rc1(recipe):
+    return _change_version(recipe,SCHEMA,RC1_SCHEMA,RC1_VERSION,True)
+
+def current_to_rc2(recipe):
+    return _change_version(recipe,SCHEMA,RC2_SCHEMA,RC2_VERSION)
+
+def flat_to_current(recipe,flat_schema=None,current_schema=None):
+    _pinned_schema(SCHEMA,current_schema)
+    return rc1_to_current(draft_to_rc(recipe,flat_schema))
 
 def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
+    """Explicit flat export from current; historical sources require their exact pin."""
+    if hybrid_schema is None:hybrid_schema=read_json(SCHEMA)
+    else:
+        matched=next((pin for pin in (SCHEMA,RC1_SCHEMA,RC2_SCHEMA) if hybrid_schema==read_json(pin)),None)
+        if matched is None:
+            fail("unsupported_schema_pin",(),"Source must be a selected exact current/RC1/RC2 schema.")
+        hybrid_schema=read_json(matched)
     errors=validate(recipe,hybrid_schema)
     if errors:raise ConversionError(errors)
     _require_legacy_mash_representation(recipe)
-    if flat_schema is None:flat_schema=read_json(FLAT_SCHEMA)
+    flat_schema=_pinned_schema(FLAT_SCHEMA,flat_schema)
     for k in ("style","source"):
         if k in recipe["info"]:
             fail("unsupported_hybrid_field",("info",k),"The flat draft has no field for this metadata; a target-specific adapter may explicitly map it.")

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Open Brew 1.0.0 release candidate 1 (not stable)",
+  "title": "Open Brew 1.0.0 (unreleased draft)",
   "description": "One chronological sequence of typed brewing phase blocks; separate goal, provenance and execution facts.",
   "type": "object",
   "properties": {
     "openBrewVersion": {
-      "const": "1.0.0-rc.1"
+      "const": "1.0.0"
     },
     "recipeId": {
       "type": "string",
@@ -1081,6 +1081,9 @@
           },
           "minItems": 0,
           "maxItems": 100
+        },
+        "transition": {
+          "$ref": "#/$defs/mashTransition"
         }
       },
       "required": [
@@ -1103,6 +1106,9 @@
         },
         "duration": {
           "$ref": "#/$defs/duration"
+        },
+        "transition": {
+          "$ref": "#/$defs/mashTransition"
         }
       },
       "required": [
@@ -1735,6 +1741,104 @@
             "phase",
             "temperature",
             "duration"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mashTransition": {
+      "description": "Local operation that brings the existing mash to the enclosing rest or mash-out target. No global ramp time is inferred.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "decoction"
+            },
+            "portion": {
+              "$ref": "#/$defs/volume",
+              "description": "Volume drawn from the existing mash before heating, not fresh water or volume returned after evaporation."
+            },
+            "consistency": {
+              "enum": [
+                "thick",
+                "thin"
+              ],
+              "description": "Optional grain-rich or wort-rich draw from the same mash. Absence means not specified; neither option is fresh water."
+            },
+            "rests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "temperature": {
+                    "$ref": "#/$defs/temperature"
+                  },
+                  "duration": {
+                    "$ref": "#/$defs/duration"
+                  }
+                },
+                "required": [
+                  "temperature",
+                  "duration"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "description": "Ordered holds of the drawn portion only, before boiling."
+            },
+            "boilDuration": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Numeric amount in the indicated unit."
+                },
+                "unit": {
+                  "enum": [
+                    "s",
+                    "min",
+                    "h",
+                    "d"
+                  ],
+                  "description": "Unit symbol; case-sensitive and dimension-specific."
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false,
+              "description": "Hold time after the drawn mash portion reaches boiling; zero means no hold."
+            }
+          },
+          "required": [
+            "method",
+            "portion",
+            "boilDuration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "infusion"
+            },
+            "water": {
+              "$ref": "#/$defs/volume",
+              "description": "Volume of fresh liquor added to the existing mash; counts in the total brewing-water balance."
+            },
+            "waterTemperature": {
+              "$ref": "#/$defs/temperature",
+              "description": "Temperature of the added liquor, not the enclosing rest's target temperature."
+            }
+          },
+          "required": [
+            "method",
+            "water"
           ],
           "additionalProperties": false
         }

@@ -1,4 +1,4 @@
-"""Reference validation of Open Brew 1.0.0-rc.1 and RC2 draft (no network or writes)."""
+"""Reference validation of the current Open Brew 1.0.0 draft (no network or writes)."""
 import argparse
 from datetime import datetime
 from decimal import Decimal
@@ -11,9 +11,12 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT=Path(__file__).resolve().parents[1]
 SCHEMA=ROOT/"v1.0.0/open-brew-1-0-0.schema.json"
-VERSION="1.0.0-rc.1"
+VERSION="1.0.0"
+RC1_VERSION="1.0.0-rc.1"
 RC2_VERSION="1.0.0-rc.2"
-RC2_SCHEMA=ROOT/"v1.0.0/rc.2/open-brew-1-0-0-rc-2.schema.json"
+HISTORICAL=ROOT/"tools/fixtures/historical"
+RC1_SCHEMA=HISTORICAL/"rc1.schema.json"
+RC2_SCHEMA=HISTORICAL/"rc2.schema.json"
 TIME_FACTORS={"s":1000000,"min":60000000,"h":3600000000,"d":86400000000}
 MAX_INTEGER=9007199254740991
 FORMATS=FormatChecker()
@@ -128,13 +131,13 @@ def mash_transitions(phase,path):
     if "transition" in phase.get("mashOut",{}):
         yield phase["mashOut"],(*path,"mashOut","transition")
 
-def _recipe_schema(recipe):
-    path=RC2_SCHEMA if isinstance(recipe,dict) and recipe.get("openBrewVersion")==RC2_VERSION else SCHEMA
-    return read_json(path)
-
 def _validate(recipe,schema,compile_events=False):
-    if isinstance(recipe,dict) and recipe.get("openBrewVersion")=="1.0.0" and "process" not in recipe:
-        return [issue("legacy_draft",[],"Earlier 1.0 draft; explicit migration required.")],[]
+    if isinstance(recipe,dict) and recipe.get("openBrewVersion")==VERSION:
+        canonical_shape="process" in recipe or "info" in recipe
+        if canonical_shape and "steps" in recipe:
+            return [issue("ambiguous_format",[],"Mixed grouped and flat recipe shapes; explicit review required.")],[]
+        if not canonical_shape:
+            return [issue("legacy_draft",[],"Earlier incompatible 1.0.0 draft or unidentifiable document; explicit pinned import required.")],[]
     n=list(_bounded_numbers(recipe))
     if n:return n,[]
     errs=_schema_errors(schema,recipe)
@@ -301,12 +304,12 @@ def _validate(recipe,schema,compile_events=False):
     return sorted(errors,key=lambda e:(e["path"],e["code"],e["message"])),events
 
 def validate(recipe,schema=None):
-    if schema is None:schema=_recipe_schema(recipe)
+    if schema is None:schema=read_json(SCHEMA)
     return _validate(recipe,schema)[0]
 
 def compile_plan(recipe,schema=None):
     """Symbolic events, not a second editable wire form or an equipment program."""
-    if schema is None:schema=_recipe_schema(recipe)
+    if schema is None:schema=read_json(SCHEMA)
     errors,events=_validate(recipe,schema,True)
     if errors:return {"errors":errors,"events":[],"executionBlockers":[]}
     blockers=[]

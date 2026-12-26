@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from jsonschema import Draft202012Validator
 from validate_open_brew import SCHEMA,read_json,validate,compile_plan,ticks,MAX_INTEGER,dump_json
-from hybrid_conversion import draft_to_rc,rc_to_draft,ConversionError,FLAT_SCHEMA
+from hybrid_conversion import flat_to_current,rc_to_draft,ConversionError,FLAT_SCHEMA
 
 ROOT=Path(__file__).resolve().parents[1]
 EXAMPLES=ROOT/"v1.0.0"
@@ -34,14 +34,14 @@ class ContractTests(unittest.TestCase):
     def test_roundtrip_previous_examples(self):
         for suffix in ("min","full","staged"):
             source=flat(suffix)
-            hybrid=draft_to_rc(source,self.flat_schema,self.schema)
+            hybrid=flat_to_current(source,self.flat_schema,self.schema)
             self.assertEqual(validate(hybrid,self.schema),[])
             self.assertEqual(norm(rc_to_draft(hybrid,self.flat_schema,self.schema)),norm(source))
     def test_mixed_group_order_and_explicit_zero_unit(self):
         x=flat("min");h=x["steps"][2]["additions"][0]
         other={"kind":"other","name":"Flavouring","quantity":q(1,"g"),"timing":{"anchor":"step_start","offset":q(0,"h")}}
         x["steps"][2]["additions"]=[other,h,deepcopy(other)]
-        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        rc=flat_to_current(x,self.flat_schema,self.schema)
         self.assertEqual(rc["process"][1]["hops"][0]["order"],1)
         self.assertEqual([a["order"] for a in rc["process"][1]["otherAdditions"]],[0,2])
         self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
@@ -49,7 +49,7 @@ class ContractTests(unittest.TestCase):
         x=flat("full")
         first=next(s for s in x["steps"] if s["kind"]=="first_wort")
         first["additions"].append({"kind":"other","name":"Misc","quantity":q(1,"g"),"timing":{"anchor":"step_start","offset":q(0,"min")}})
-        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        rc=flat_to_current(x,self.flat_schema,self.schema)
         compiled=compile_plan(rc,self.schema)
         first_events=[e for e in compiled["events"] if e["kind"]=="addition" and ("firstWort" in e["path"])]
         self.assertEqual([e["group"] for e in first_events],["hops","otherAdditions"])
@@ -58,7 +58,7 @@ class ContractTests(unittest.TestCase):
         x=flat("full")
         first=next(s for s in x["steps"] if s["kind"]=="first_wort")
         first["additions"]=[]
-        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        rc=flat_to_current(x,self.flat_schema,self.schema)
         lauter=next(p for p in rc["process"] if p["phase"]=="lauter")
         self.assertEqual(lauter["firstWort"],{})
         self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
@@ -113,7 +113,7 @@ class ContractTests(unittest.TestCase):
     def test_unknown_and_zero(self):
         self.recipe["postBoilHopContact"]={"duration":q(0,"min")}
         self.assertEqual(validate(self.recipe,self.schema),[])
-        rc=draft_to_rc(rc_to_draft(self.recipe,self.flat_schema,self.schema),self.flat_schema,self.schema)
+        rc=flat_to_current(rc_to_draft(self.recipe,self.flat_schema,self.schema),self.flat_schema,self.schema)
         self.assertEqual(rc["postBoilHopContact"]["duration"],q(0,"min"))
     def test_conditioning_hot_return_and_repeated_cold(self):
         self.recipe["process"].append(deepcopy(self.recipe["process"][-1]))
@@ -161,7 +161,7 @@ class ContractTests(unittest.TestCase):
         self.check("untimed_step")
     def test_extensions_roundtrip_and_required_blocker(self):
         x=flat("min");x["extensions"]={"example.data":{"other":"value","mustUnderstand":True}}
-        rc=draft_to_rc(x,self.flat_schema,self.schema)
+        rc=flat_to_current(x,self.flat_schema,self.schema)
         self.assertEqual(rc["extensions"],x["extensions"])
         self.assertEqual(norm(rc_to_draft(rc,self.flat_schema,self.schema)),norm(x))
         self.assertEqual(compile_plan(rc,self.schema)["executionBlockers"][0]["code"],"unknown_required_extension")
@@ -172,11 +172,11 @@ class ContractTests(unittest.TestCase):
         x=example("example.min");x["process"][1]["water"]=q(1,"L")
         with self.assertRaisesRegex(ConversionError,"unsupported_hybrid_field"):rc_to_draft(x,self.flat_schema,self.schema)
     def test_old_ambiguous_format_and_hot_culture_fail_closed(self):
-        with self.assertRaisesRegex(ConversionError,"unsupported_source_format"):draft_to_rc({"openBrewVersion":"1.0.0","brew":{}},self.flat_schema,self.schema)
+        with self.assertRaisesRegex(ConversionError,"unsupported_source_format"):flat_to_current({"openBrewVersion":"1.0.0","brew":{}},self.flat_schema,self.schema)
         x=flat("min");x["steps"][0]["additions"].append(x["steps"][-1]["additions"][0])
-        with self.assertRaisesRegex(ConversionError,"unsupported_culture_placement"):draft_to_rc(x,self.flat_schema,self.schema)
+        with self.assertRaisesRegex(ConversionError,"unsupported_culture_placement"):flat_to_current(x,self.flat_schema,self.schema)
         x=flat("min");x["steps"][0]["additions"][0]["alphaAcid"]=q(12,"%")
-        with self.assertRaisesRegex(ConversionError,"unsupported_ingredient_field"):draft_to_rc(x,self.flat_schema,self.schema)
+        with self.assertRaisesRegex(ConversionError,"unsupported_ingredient_field"):flat_to_current(x,self.flat_schema,self.schema)
     def test_parser(self):
         def read(text):return read_json(SimpleNamespace(read_text=lambda **kwargs:text))
         for bad in ('{"x":1,"x":2}','{"x":NaN}','{"x":1e309}','{"x":1e-999}','{"x":1.00000000000000001}'):
@@ -188,7 +188,7 @@ class ContractTests(unittest.TestCase):
         parsed=read(extension)["extensions"]
         x=example("example.min");x["extensions"]=parsed
         self.assertEqual(validate(x,self.schema),[])
-        restored=draft_to_rc(rc_to_draft(x,self.flat_schema,self.schema),self.flat_schema,self.schema)
+        restored=flat_to_current(rc_to_draft(x,self.flat_schema,self.schema),self.flat_schema,self.schema)
         self.assertEqual(restored["extensions"],parsed)
         serialized=dump_json(restored)
         self.assertIn("9007199254740993901",serialized)

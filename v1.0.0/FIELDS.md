@@ -1,8 +1,8 @@
-# Open Brew 1.0.0-rc.1 fields (candidate)
+# Open Brew 1.0.0 fields (unreleased draft)
 
 | Scope | Field | Meaning |
 |---|---|---|
-| Root | openBrewVersion, recipeId, revision | RC wire marker, stable UUID, increasing safe integer recipe revision |
+| Root | openBrewVersion, recipeId, revision | exact wire marker `1.0.0`, stable UUID, increasing safe integer recipe revision |
 | info | name, summary, description | localized human content; no duplicate locale keys |
 | info | author, createdAt, updatedAt | display attribution and offset timestamps; not account identifiers |
 | info | style | optional name plus system/id/version for explicitly known style catalog provenance |
@@ -13,8 +13,10 @@
 | root | postBoilHopContact | planned duration after the final boil, optional endTemperature; overlaps possible with whirlpool |
 | process[] | phase, id, label, description | explicit ordered typed phase; optional unique local id, optional localized metadata |
 | mash | water, grist, hops, otherAdditions | initial measured fresh water and initial ingredient quantities |
-| mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description | chronological mixed-mash target (°C), hold duration, optional typed additions |
-| mash.mashOut | temperature, duration, label, description | optional mixed mash-out target and optional hold; omission is unknown |
+| mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description, transition | chronological mixed-mash target (°C), hold duration, optional typed additions and local transition |
+| mash.mashOut | temperature, duration, label, description, transition | optional mixed mash-out target and optional hold; omission is unknown |
+| mash.rests[].transition / mash.mashOut.transition | method, portion, boilDuration, consistency, rests OR method, water, waterTemperature | tagged method; decoction operates on existing mash, returns it before main hold, never adds draw to water; infusion adds fresh water, optional input temperature; see README |
+| decoction transition rests[] | temperature, duration | separate portion holds before boiling, not main-mash rests |
 | lauter | restingTime, sparge, firstWortHops, firstWort | distinct optional rest, sparging and first collected wort activity (see schema) |
 | lauter.sparge | water, temperature, label, description, typed additions | fresh added water; temperature optional; not the collected wort volume |
 | heat / boil | water | fresh water specifically added at block start, never accumulated liquor |
@@ -31,7 +33,7 @@
 
 ## Explicit predecessor mapping
 
-| Former flat draft | RC1 |
+| Former flat draft | Current grouped draft (via explicit RC1 mapping) |
 |---|---|
 | root name/summary/description/author/timestamps | info fields, exactly preserved |
 | recipeId, revision, batch, targets, extensions, postBoilHopContact | same root fields |
@@ -48,4 +50,4 @@
 | unsupported/invalid legacy alphaAcid on non-hop or hot culture | blocking diagnostic, no guessed reinterpretation |
 | unresolved old shape, missing physical values, conflicting targets | blocking diagnostic; preserve original for explicit review |
 
-The earlier original fixed-phase design's named blocks and terms informed RC1. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, pH, water chemistry, equipment, treatment, starter and hop form need a separate scoped field review. No untyped original values are converted to different meanings or invented. RC-only features do not masquerade as flat-draft data on reverse translation.
+The earlier original fixed-phase design's named blocks and terms informed this grouped draft. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, pH, water chemistry, equipment, treatment, starter and hop form need a separate scoped field review. No untyped original values are converted to different meanings or invented. Grouped-format features, including explicit mash transitions, do not masquerade as flat-draft data on reverse translation. Older versions sharing `1.0.0` require a known source pin and separate adapter; never select by marker alone.

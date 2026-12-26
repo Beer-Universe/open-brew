@@ -1,11 +1,11 @@
 {
-  "openBrewVersion": "1.0.0-rc.2",
-  "recipeId": "00000000-0000-4000-8000-000000000021",
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000020",
   "revision": 1,
   "info": {
     "name": {
-      "de": "Zweimaischdekoktion",
-      "en": "Double decoction"
+      "de": "Einfachdekoktion",
+      "en": "Single decoction"
     }
   },
   "batch": {
@@ -24,24 +24,8 @@
       ],
       "rests": [
         {
-          "temperature": { "value": 55, "unit": "°C" },
-          "duration": { "value": 10, "unit": "min" }
-        },
-        {
-          "temperature": { "value": 64, "unit": "°C" },
-          "duration": { "value": 35, "unit": "min" },
-          "transition": {
-            "method": "decoction",
-            "portion": { "value": 5, "unit": "L" },
-            "consistency": "thick",
-            "rests": [
-              {
-                "temperature": { "value": 70, "unit": "°C" },
-                "duration": { "value": 10, "unit": "min" }
-              }
-            ],
-            "boilDuration": { "value": 15, "unit": "min" }
-          }
+          "temperature": { "value": 63, "unit": "°C" },
+          "duration": { "value": 35, "unit": "min" }
         },
         {
           "temperature": { "value": 72, "unit": "°C" },
@@ -49,8 +33,13 @@
           "transition": {
             "method": "decoction",
             "portion": { "value": 6, "unit": "L" },
-            "consistency": "thick",
-            "boilDuration": { "value": 10, "unit": "min" }
+            "rests": [
+              {
+                "temperature": { "value": 70, "unit": "°C" },
+                "duration": { "value": 10, "unit": "min" }
+              }
+            ],
+            "boilDuration": { "value": 15, "unit": "min" }
           }
         }
       ]

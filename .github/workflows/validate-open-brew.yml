@@ -1,7 +1,7 @@
 name: Validate Open Brew
 on:
   push:
-    branches: ['draft/open-brew-1.0-core', 'draft/open-brew-1.0-hybrid', 'draft/open-brew-1.0-rc2-mash-transitions']
+    branches: ['draft/open-brew-1.0-core', 'draft/open-brew-1.0-hybrid', 'draft/open-brew-1.0-rc2-mash-transitions', 'draft/open-brew-1.0']
   pull_request:
     paths:
       - 'v1.0.0/**'

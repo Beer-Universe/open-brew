@@ -1,0 +1,1744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open Brew 1.0.0 release candidate 1 (not stable)",
+  "description": "One chronological sequence of typed brewing phase blocks; separate goal, provenance and execution facts.",
+  "type": "object",
+  "properties": {
+    "openBrewVersion": {
+      "const": "1.0.0-rc.1"
+    },
+    "recipeId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Stable recipe UUID."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Positive revision number of this recipe.",
+      "maximum": 9007199254740991
+    },
+    "info": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/localized",
+          "description": "Localized recipe title."
+        },
+        "summary": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^(?:[a-z]{2,3})(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$",
+            "description": "Core language tags: two- or three-letter language, optional script and region. Not full BCP 47."
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 1000
+          },
+          "description": "Short localized recipe or sensory summary, distinct from the optional detailed description."
+        },
+        "description": {
+          "$ref": "#/$defs/localized",
+          "description": "Localized recipe or process-step text. Descriptive only."
+        },
+        "author": {
+          "type": "object",
+          "properties": {
+            "displayName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S",
+              "description": "Author display name; not a contact or account identifier."
+            }
+          },
+          "required": [
+            "displayName"
+          ],
+          "additionalProperties": false,
+          "description": "Optional portable display attribution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional creation timestamp with offset."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional update timestamp with offset."
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "volume": {
+          "$ref": "#/$defs/volume",
+          "description": "Liquid volume, not mass."
+        },
+        "at": {
+          "const": "post_boil_hot",
+          "description": "Required process point: hot cast-out wort at the end of the hot-side process, immediately after the final boil when present, before trub separation, cooling or transfer. For no-boil recipes it denotes the hot cast-out after the last hot-side operation, not a fictional boil."
+        }
+      },
+      "required": [
+        "volume",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "One planned hot cast-out wort volume, never volume into the fermenter."
+    },
+    "process": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/processPhase"
+      }
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "originalGravity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1.3,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "SG"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned original gravity."
+        },
+        "finalGravity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0.9,
+              "maximum": 1.3,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "SG"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned final specific gravity (apparent density after fermentation), not a measured result."
+        },
+        "originalExtract": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "°P"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned original extract."
+        },
+        "bitterness": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "IBU"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned bitterness."
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "EBC"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Color of this material or target, as specified by the enclosing field."
+        },
+        "alcohol": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "%vol"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned alcohol by volume."
+        },
+        "carbonation": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "g/L"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Planned dissolved carbon dioxide concentration in the finished beer, not the priming sugar dose."
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "description": "Optional planned outcome estimates, not actual batch measurements.",
+      "not": {
+        "required": [
+          "originalGravity",
+          "originalExtract"
+        ]
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$"
+      },
+      "description": "Namespaced JSON data outside the core contract."
+    },
+    "postBoilHopContact": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "s",
+                "min",
+                "h"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Elapsed duration; refer to the enclosing object for its start anchor."
+        },
+        "endTemperature": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "const": "°C",
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Optional wort temperature at the end of the stated contact interval."
+        }
+      },
+      "required": [
+        "duration"
+      ],
+      "additionalProperties": false,
+      "description": "Planned hot-wort contact of hops already present at the end of the final boil; not a whirlpool duration or an IBU formula."
+    }
+  },
+  "required": [
+    "openBrewVersion",
+    "recipeId",
+    "revision",
+    "info",
+    "batch",
+    "process"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 30,
+      "propertyNames": {
+        "pattern": "^(?:[a-z]{2,3})(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$",
+        "description": "Core language tags: two- or three-letter language, optional script and region. Not full BCP 47."
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 10000
+      }
+    },
+    "volume": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "L",
+            "mL"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "mass": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "kg",
+            "g",
+            "mg"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "temperature": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 130,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "°C"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "duration": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "d"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "offset": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "d"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "Non-negative offset relative to the specified step anchor."
+    },
+    "timing": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "afterStart": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "afterStart"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "beforeEnd": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "beforeEnd"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "system": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "version": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "phCondition": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "const": "pH"
+        },
+        "operator": {
+          "const": "atMost"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 14
+        }
+      },
+      "required": [
+        "metric",
+        "operator",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "gravityCondition": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "const": "specificGravity"
+        },
+        "operator": {
+          "const": "atMost"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0.9,
+          "maximum": 1.3
+        }
+      },
+      "required": [
+        "metric",
+        "operator",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "fermentable": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "$ref": "#/$defs/mass",
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "maltColor": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "const": "EBC",
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Color of this fermentable malt in EBC, not the finished beer color."
+        }
+      },
+      "required": [
+        "name",
+        "quantity",
+        "timing"
+      ],
+      "additionalProperties": false
+    },
+    "fermentableAtStart": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "$ref": "#/$defs/mass",
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "maltColor": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "const": "EBC",
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Color of this fermentable malt in EBC, not the finished beer color."
+        }
+      },
+      "required": [
+        "name",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "hop": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "$ref": "#/$defs/mass",
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "alphaAcid": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "%"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Alpha-acid mass percentage of a hop if known."
+        },
+        "harvestYear": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 9999,
+          "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
+        }
+      },
+      "required": [
+        "name",
+        "quantity",
+        "timing"
+      ],
+      "additionalProperties": false
+    },
+    "hopAtStart": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "$ref": "#/$defs/mass",
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "alphaAcid": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "%"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Alpha-acid mass percentage of a hop if known."
+        },
+        "harvestYear": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 9999,
+          "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
+        }
+      },
+      "required": [
+        "name",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "coldHop": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "$ref": "#/$defs/mass",
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "alphaAcid": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "%"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Alpha-acid mass percentage of a hop if known."
+        },
+        "harvestYear": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 9999,
+          "description": "Calendar year in which the hop was harvested, if known. This is not a packaging or purchase date. Omit when unknown."
+        },
+        "contactDuration": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "required": [
+        "name",
+        "quantity",
+        "timing"
+      ],
+      "additionalProperties": false
+    },
+    "culture": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/mass"
+            },
+            {
+              "$ref": "#/$defs/volume"
+            }
+          ],
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        }
+      },
+      "required": [
+        "name",
+        "quantity",
+        "timing"
+      ],
+      "additionalProperties": false
+    },
+    "cultureAtStart": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/mass"
+            },
+            {
+              "$ref": "#/$defs/volume"
+            }
+          ],
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        }
+      },
+      "required": [
+        "name",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "other": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "kg",
+                "g",
+                "mg",
+                "L",
+                "mL"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        }
+      },
+      "required": [
+        "name",
+        "quantity",
+        "timing"
+      ],
+      "additionalProperties": false
+    },
+    "otherAtStart": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S",
+          "description": "Localized recipe title."
+        },
+        "quantity": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Numeric amount in the indicated unit."
+            },
+            "unit": {
+              "enum": [
+                "kg",
+                "g",
+                "mg",
+                "L",
+                "mL"
+              ],
+              "description": "Unit symbol; case-sensitive and dimension-specific."
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "Physical amount of the ingredient; the unit determines its dimension."
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        }
+      },
+      "required": [
+        "name",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "mashRest": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "temperature": {
+          "$ref": "#/$defs/temperature"
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "fermentables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fermentable"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "hops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hop"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "otherAdditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/other"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "temperature",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "mashOut": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "temperature": {
+          "$ref": "#/$defs/temperature"
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "required": [
+        "temperature"
+      ],
+      "additionalProperties": false
+    },
+    "sparge": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "water": {
+          "$ref": "#/$defs/volume"
+        },
+        "temperature": {
+          "$ref": "#/$defs/temperature"
+        },
+        "fermentables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fermentableAtStart"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "hops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hopAtStart"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "otherAdditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/otherAtStart"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "water"
+      ],
+      "additionalProperties": false
+    },
+    "firstWort": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "fermentables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fermentableAtStart"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "otherAdditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/otherAtStart"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "processPhase": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "mash"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "water": {
+              "$ref": "#/$defs/volume"
+            },
+            "grist": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentableAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hopAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/otherAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "rests": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/mashRest"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "mashOut": {
+              "$ref": "#/$defs/mashOut"
+            }
+          },
+          "required": [
+            "phase",
+            "water"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "lauter"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "restingTime": {
+              "$ref": "#/$defs/duration"
+            },
+            "sparge": {
+              "$ref": "#/$defs/sparge"
+            },
+            "firstWort": {
+              "$ref": "#/$defs/firstWort"
+            },
+            "firstWortHops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hopAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase"
+          ],
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "sparge"
+              ]
+            },
+            {
+              "required": [
+                "firstWort"
+              ]
+            },
+            {
+              "required": [
+                "firstWortHops"
+              ]
+            },
+            {
+              "required": [
+                "restingTime"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "heat"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "purpose": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 160
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentable"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "water": {
+              "$ref": "#/$defs/volume",
+              "description": "Fresh water added at the start of this phase, not total liquid volume."
+            }
+          },
+          "required": [
+            "phase",
+            "temperature",
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "boil"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentable"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "water": {
+              "$ref": "#/$defs/volume",
+              "description": "Fresh water added at the start of this phase, not total liquid volume."
+            }
+          },
+          "required": [
+            "phase",
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "whirlpool"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentable"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase",
+            "temperature",
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "souring"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "endCondition": {
+              "$ref": "#/$defs/phCondition"
+            },
+            "maximumDuration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentable"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "cultures": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cultureAtStart"
+              },
+              "minItems": 1,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase",
+            "temperature",
+            "cultures"
+          ],
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "duration"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "endCondition"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "maximumDuration"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "endCondition"
+              ],
+              "not": {
+                "required": [
+                  "duration"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "fermentation"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "endCondition": {
+              "$ref": "#/$defs/gravityCondition"
+            },
+            "maximumDuration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentableAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coldHop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "cultures": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cultureAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase",
+            "temperature"
+          ],
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "duration"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "endCondition"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "maximumDuration"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "endCondition"
+              ],
+              "not": {
+                "required": [
+                  "duration"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "conditioning"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature"
+            },
+            "duration": {
+              "$ref": "#/$defs/duration"
+            },
+            "fermentables": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/fermentableAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coldHop"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/other"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "cultures": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cultureAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase",
+            "temperature",
+            "duration"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -1,11 +1,11 @@
 {
-  "openBrewVersion": "1.0.0-rc.2",
-  "recipeId": "00000000-0000-4000-8000-000000000020",
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000022",
   "revision": 1,
   "info": {
     "name": {
-      "de": "Einfachdekoktion",
-      "en": "Single decoction"
+      "de": "Infusionsrast und Dekoktions-Abmaischen",
+      "en": "Infusion rest and decoction mash-out"
     }
   },
   "batch": {
@@ -15,7 +15,7 @@
   "process": [
     {
       "phase": "mash",
-      "water": { "value": 26, "unit": "L" },
+      "water": { "value": 22, "unit": "L" },
       "grist": [
         {
           "name": "Pilsner malt",
@@ -24,25 +24,29 @@
       ],
       "rests": [
         {
-          "temperature": { "value": 63, "unit": "°C" },
-          "duration": { "value": 35, "unit": "min" }
+          "temperature": { "value": 58, "unit": "°C" },
+          "duration": { "value": 15, "unit": "min" }
         },
         {
-          "temperature": { "value": 72, "unit": "°C" },
-          "duration": { "value": 20, "unit": "min" },
+          "temperature": { "value": 66, "unit": "°C" },
+          "duration": { "value": 45, "unit": "min" },
           "transition": {
-            "method": "decoction",
-            "portion": { "value": 6, "unit": "L" },
-            "rests": [
-              {
-                "temperature": { "value": 70, "unit": "°C" },
-                "duration": { "value": 10, "unit": "min" }
-              }
-            ],
-            "boilDuration": { "value": 15, "unit": "min" }
+            "method": "infusion",
+            "water": { "value": 4, "unit": "L" },
+            "waterTemperature": { "value": 95, "unit": "°C" }
           }
         }
-      ]
+      ],
+      "mashOut": {
+        "temperature": { "value": 76, "unit": "°C" },
+        "duration": { "value": 5, "unit": "min" },
+        "transition": {
+          "method": "decoction",
+          "portion": { "value": 6, "unit": "L" },
+          "consistency": "thin",
+          "boilDuration": { "value": 5, "unit": "min" }
+        }
+      }
     },
     {
       "phase": "boil",
