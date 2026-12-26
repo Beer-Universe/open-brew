@@ -1,0 +1,84 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000032",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Teilmaische mit späteren Extrakt- und Zuckergaben",
+      "en": "Partial mash with later extract and sugar additions"
+    }
+  },
+  "batch": {
+    "volume": { "value": 20, "unit": "L" },
+    "at": "post_boil_hot"
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": { "value": 26, "unit": "L" },
+      "grist": [
+        {
+          "name": "Pale malt",
+          "quantity": { "value": 2, "unit": "kg" }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": { "value": 65, "unit": "°C" },
+          "duration": { "value": 60, "unit": "min" }
+        }
+      ]
+    },
+    {
+      "phase": "boil",
+      "duration": { "value": 60, "unit": "min" },
+      "hops": [
+        {
+          "name": "Cascade",
+          "quantity": { "value": 25, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 10, "unit": "min" }
+          }
+        }
+      ],
+      "fermentables": [
+        {
+          "name": "Liquid malt extract",
+          "quantity": { "value": 1.5, "unit": "kg" },
+          "timing": {
+            "beforeEnd": { "value": 10, "unit": "min" }
+          }
+        }
+      ],
+      "otherAdditions": [
+        {
+          "name": "Orange peel",
+          "quantity": { "value": 10, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 5, "unit": "min" }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": { "value": 19, "unit": "°C" },
+      "duration": { "value": 10, "unit": "d" },
+      "cultures": [
+        {
+          "name": "Dry ale yeast",
+          "quantity": { "value": 11.5, "unit": "g" }
+        }
+      ],
+      "fermentables": [
+        {
+          "name": "Sugar",
+          "quantity": { "value": 150, "unit": "g" },
+          "timing": {
+            "afterStart": { "value": 2, "unit": "d" }
+          }
+        }
+      ]
+    }
+  ]
+}

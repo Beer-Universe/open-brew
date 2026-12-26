@@ -13,9 +13,9 @@
 | root | postBoilHopContact | planned duration after the final boil, optional endTemperature; overlaps possible with whirlpool |
 | process[] | phase, id, label, description | explicit ordered typed phase; optional unique local id, optional localized metadata |
 | mash | water, grist, hops, otherAdditions | initial measured fresh water and initial ingredient quantities |
-| mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description, transition | chronological mixed-mash target (°C), hold duration, optional typed additions and local transition |
-| mash.mashOut | temperature, duration, label, description, transition | optional mixed mash-out target and optional hold; omission is unknown |
-| mash.rests[].transition / mash.mashOut.transition | method, portion, boilDuration, consistency, rests OR method, water, waterTemperature | tagged method; decoction operates on existing mash, returns it before main hold, never adds draw to water; infusion adds fresh water, optional input temperature; see README |
+| mash.rests[] | temperature, duration, fermentables, hops, otherAdditions, label, description, transition, rampDuration, endTemperature | chronological mixed-mash target (°C), hold duration, optional typed additions and local transition; ramp and expected hold-end temperature separate |
+| mash.mashOut | temperature, duration, label, description, transition, rampDuration, endTemperature | optional mash-out, optional hold and ramp; endTemperature only with a hold |
+| mash.rests[].transition / mash.mashOut.transition | method, portion, boilDuration, consistency, rests OR method, water, waterTemperature OR method directHeat | tagged method; decoction operates on existing mash, returns it before main hold, never adds draw to water; infusion adds fresh water, optional input temperature; see README |
 | decoction transition rests[] | temperature, duration | separate portion holds before boiling, not main-mash rests |
 | lauter | restingTime, sparge, firstWortHops, firstWort | distinct optional rest, sparging and first collected wort activity (see schema) |
 | lauter.sparge | water, temperature, label, description, typed additions | fresh added water; temperature optional; not the collected wort volume |
@@ -25,7 +25,10 @@
 | whirlpool | temperature, duration | timed whirlpool at target temperature |
 | souring | temperature, cultures, duration XOR endCondition, maximumDuration | pH bounded/end-conditioned souring; actual elapsed time may be unknown |
 | fermentation | temperature, cultures, duration XOR endCondition, maximumDuration | alcoholic fermentation at temperature; optional SG condition, same material stream across repeated blocks |
-| conditioning | temperature, duration | later conditioning of same stream |
+| conditioning | temperature, duration | later conditioning of same stream; after packaging it denotes packaged aging, no new additions in this profile |
+| packaging | container, temperature, carbonation, cultures, otherAdditions | optional single checkpoint after fermentation; planned filling and zero-offset additions |
+| packaging.carbonation | method, optional temperature, optional agent | priming, forced or no additional carbonation; method intent separate from target CO₂ |
+| packaging.carbonation.agent | name, optional quantity | only priming; known total dose mass/volume at packaging, not calculated from CO₂ target |
 | typed ingredients | name, quantity, timing, order | name; dimension-specific dose; anchor XOR; optional zero-based source interleaving |
 | hop | alphaAcid, harvestYear, contactDuration | optional hop data; contactDuration is cold-side only |
 | fermentable | maltColor | material EBC, not the finished beer color |

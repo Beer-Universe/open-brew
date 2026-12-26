@@ -1084,6 +1084,13 @@
         },
         "transition": {
           "$ref": "#/$defs/mashTransition"
+        },
+        "rampDuration": {
+          "$ref": "#/$defs/rampDuration"
+        },
+        "endTemperature": {
+          "$ref": "#/$defs/temperature",
+          "description": "Planned or expected temperature at the end of the enclosing hold, not a measured result or a second rest."
         }
       },
       "required": [
@@ -1109,12 +1116,24 @@
         },
         "transition": {
           "$ref": "#/$defs/mashTransition"
+        },
+        "rampDuration": {
+          "$ref": "#/$defs/rampDuration"
+        },
+        "endTemperature": {
+          "$ref": "#/$defs/temperature",
+          "description": "Planned or expected temperature at the end of the enclosing hold, not a measured result or a second rest."
         }
       },
       "required": [
         "temperature"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "dependentRequired": {
+        "endTemperature": [
+          "duration"
+        ]
+      }
     },
     "sparge": {
       "type": "object",
@@ -1743,6 +1762,60 @@
             "duration"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "phase": {
+              "const": "packaging"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "label": {
+              "$ref": "#/$defs/localized"
+            },
+            "description": {
+              "$ref": "#/$defs/localized"
+            },
+            "container": {
+              "enum": [
+                "bottle",
+                "keg",
+                "cask",
+                "can"
+              ],
+              "description": "Intended package type for this material stream; neither number of containers, size, inventory nor an actual filling result."
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature",
+              "description": "Planned filling temperature; separate from carbonation and subsequent conditioning temperatures."
+            },
+            "carbonation": {
+              "$ref": "#/$defs/packagingCarbonation"
+            },
+            "cultures": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cultureAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            },
+            "otherAdditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/otherAtStart"
+              },
+              "minItems": 0,
+              "maxItems": 100
+            }
+          },
+          "required": [
+            "phase"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1839,6 +1912,120 @@
           "required": [
             "method",
             "water"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "directHeat",
+              "description": "Heat the main mash without a draw or an explicitly declared fresh liquor addition."
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "rampDuration": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Numeric amount in the indicated unit."
+        },
+        "unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "d"
+          ],
+          "description": "Unit symbol; case-sensitive and dimension-specific."
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "Planned elapsed transition into the target hold, not the hold itself. A declared decoction or other preparation may overlap this time."
+    },
+    "packagingCarbonation": {
+      "description": "Intended carbonation associated with this packaging plan, not the dissolved CO2 target, a measured result or a machine program.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "priming"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature",
+              "description": "Intended temperature for carbonation, not necessarily the filling temperature."
+            },
+            "agent": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "\\S",
+                  "description": "Name of the priming agent, e.g. sugar or reserved wort."
+                },
+                "quantity": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/mass"
+                    },
+                    {
+                      "$ref": "#/$defs/volume"
+                    }
+                  ],
+                  "description": "Known planned total priming dose for this batch's packaging; not computed from target concentration and not a measured amount."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "forced"
+            },
+            "temperature": {
+              "$ref": "#/$defs/temperature",
+              "description": "Intended temperature for forced carbonation, not necessarily the filling temperature."
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "method"
           ],
           "additionalProperties": false
         }
