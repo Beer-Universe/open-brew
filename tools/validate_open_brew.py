@@ -1,4 +1,4 @@
-"""Reference validation of Open Brew 1.0.0-rc.1 (no network or writes)."""
+"""Reference validation of Open Brew 1.0.0-rc.1 and RC2 draft (no network or writes)."""
 import argparse
 from datetime import datetime
 from decimal import Decimal
@@ -12,6 +12,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT=Path(__file__).resolve().parents[1]
 SCHEMA=ROOT/"v1.0.0/open-brew-1-0-0.schema.json"
 VERSION="1.0.0-rc.1"
+RC2_VERSION="1.0.0-rc.2"
+RC2_SCHEMA=ROOT/"v1.0.0/rc.2/open-brew-1-0-0-rc-2.schema.json"
 TIME_FACTORS={"s":1000000,"min":60000000,"h":3600000000,"d":86400000000}
 MAX_INTEGER=9007199254740991
 FORMATS=FormatChecker()
@@ -84,8 +86,9 @@ def _schema_errors(schema,recipe):
     validator=Draft202012Validator(schema,format_checker=FORMATS)
     def refine(v):
         if v.validator=="oneOf" and isinstance(v.instance,dict):
-            phase=v.instance.get("phase")
-            idx=next((i for i,b in enumerate(v.validator_value) if b.get("properties",{}).get("phase",{}).get("const")==phase and phase is not None),None)
+            key=next((k for k in ("phase","method") if k in v.instance),None)
+            discriminator=v.instance.get(key)
+            idx=next((i for i,b in enumerate(v.validator_value) if b.get("properties",{}).get(key,{}).get("const")==discriminator and discriminator is not None),None)
             if idx is not None:
                 refined=[e for e in v.context if e.schema_path and e.schema_path[0]==idx]
                 if refined:
@@ -116,6 +119,19 @@ def _bounded_numbers(value,path=(),opaque=False):
 
 GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
 
+def mash_transitions(phase,path):
+    """Yield rest/mash-out targets and exact paths to their declared transitions."""
+    if phase.get("phase")!="mash":return
+    for j,rest in enumerate(phase.get("rests",[])):
+        if "transition" in rest:
+            yield rest,(*path,"rests",j,"transition")
+    if "transition" in phase.get("mashOut",{}):
+        yield phase["mashOut"],(*path,"mashOut","transition")
+
+def _recipe_schema(recipe):
+    path=RC2_SCHEMA if isinstance(recipe,dict) and recipe.get("openBrewVersion")==RC2_VERSION else SCHEMA
+    return read_json(path)
+
 def _validate(recipe,schema,compile_events=False):
     if isinstance(recipe,dict) and recipe.get("openBrewVersion")=="1.0.0" and "process" not in recipe:
         return [issue("legacy_draft",[],"Earlier 1.0 draft; explicit migration required.")],[]
@@ -134,6 +150,23 @@ def _validate(recipe,schema,compile_events=False):
             return None
     def duration(s,p):
         return time(s["duration"],(*p,"duration")) if "duration" in s else None
+    def mash_transition(target,p,has_mash_material):
+        if "transition" not in target:return
+        t=target["transition"];tp=(*p,"transition");method=t["method"]
+        event={"kind":"mashTransition","path":pointer(tp),"method":method,"targetTemperature":target["temperature"]}
+        if method=="decoction":
+            if not has_mash_material:
+                add("decoction_without_mash_material",(*tp,"portion"),"A decoction must draw from already mashed grist or fermentables, not fresh water.")
+            event["portion"]=t["portion"]
+            if "consistency" in t:event["consistency"]=t["consistency"]
+            event["portionRests"]=[
+                {"temperature":rest["temperature"],"durationMicros":duration(rest,(*tp,"rests",j))}
+                for j,rest in enumerate(t.get("rests",[]))]
+            event["boilDurationMicros"]=time(t["boilDuration"],(*tp,"boilDuration"))
+        else:
+            event["water"]=t["water"]
+            if "waterTemperature" in t:event["waterTemperature"]=t["waterTemperature"]
+        if compile_events:events.append(event)
     def collect(s,p,span,kind,untimed=False,first_wort=False):
         nonlocal fermentable,pitched
         rows=[]
@@ -204,15 +237,19 @@ def _validate(recipe,schema,compile_events=False):
                 add("phase_order",(*p,"phase"),"One initial mash block is defined; reusing wort needs a separate profile.")
             has_mash=True
             collect(phase,p,None,kind,True)
+            mash_material=bool(phase.get("grist"))
             for j,rest in enumerate(phase.get("rests",[])):
                 rp=(*p,"rests",j)
                 hot=True
+                mash_transition(rest,rp,mash_material)
                 rest_span=duration(rest,rp)
                 if compile_events:events.append({"kind":"rest","path":pointer(rp),"temperature":rest["temperature"],"durationMicros":rest_span})
                 collect(rest,rp,rest_span,"mash_rest")
+                mash_material=mash_material or bool(rest.get("fermentables"))
             if "mashOut" in phase:
                 hot=True
                 mop=(*p,"mashOut");mo=phase["mashOut"]
+                mash_transition(mo,mop,mash_material)
                 out_span=duration(mo,mop)
                 if compile_events:events.append({"kind":"mashOut","path":pointer(mop),"temperature":mo["temperature"],"durationMicros":out_span})
         elif kind=="lauter":
@@ -264,16 +301,18 @@ def _validate(recipe,schema,compile_events=False):
     return sorted(errors,key=lambda e:(e["path"],e["code"],e["message"])),events
 
 def validate(recipe,schema=None):
-    if schema is None:schema=read_json(SCHEMA)
+    if schema is None:schema=_recipe_schema(recipe)
     return _validate(recipe,schema)[0]
 
 def compile_plan(recipe,schema=None):
     """Symbolic events, not a second editable wire form or an equipment program."""
-    if schema is None:schema=read_json(SCHEMA)
+    if schema is None:schema=_recipe_schema(recipe)
     errors,events=_validate(recipe,schema,True)
     if errors:return {"errors":errors,"events":[],"executionBlockers":[]}
     blockers=[]
     for i,p in enumerate(recipe["process"]):
+        for _,path in mash_transitions(p,("process",i)):
+            blockers.append(issue("mash_transition_requires_profile",path,"Execution needs an adapter that can handle this explicit mash transition."))
         if "endCondition" in p:
             blockers.append(issue("event_bound_phase",("process",i,"endCondition"),"Execution needs a device/profile capable of observing this end condition."))
     for name,value in recipe.get("extensions",{}).items():

@@ -38,3 +38,5 @@ The schema is closed; the reference validator applies domain rules and diagnosti
 `tools/hybrid_conversion.py` translates the exact former flat draft to/from RC1. It is an import/export adapter, not a second editable canonical model. Its strict inverse raises `ConversionError.issues` when an RC-only field or phase has no exact representation. All old supported recipe data are mapped or produce explicit blocking diagnostics. Old absent and empty addition lists are equivalent; preserve the exact source file separately if byte equality matters. Never fabricate missing hop masses, volume checkpoints, or timing during import. The earlier original fixed-phase format requires a reviewed incomplete import if these values were never supplied.
 
 All schema pins are immutable; avoid loading schemas from a mutable branch at runtime. No production, stable release, or external application interoperability claim follows from these examples. The legacy root README and API sketch describe earlier iterations, not this candidate.
+
+The separate [RC2 mash-transition draft](rc.2/README.md) does not modify this RC1 contract.

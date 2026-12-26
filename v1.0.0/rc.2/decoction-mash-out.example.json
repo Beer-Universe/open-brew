@@ -1,0 +1,76 @@
+{
+  "openBrewVersion": "1.0.0-rc.2",
+  "recipeId": "00000000-0000-4000-8000-000000000022",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Infusionsrast und Dekoktions-Abmaischen",
+      "en": "Infusion rest and decoction mash-out"
+    }
+  },
+  "batch": {
+    "volume": { "value": 20, "unit": "L" },
+    "at": "post_boil_hot"
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": { "value": 22, "unit": "L" },
+      "grist": [
+        {
+          "name": "Pilsner malt",
+          "quantity": { "value": 4, "unit": "kg" }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": { "value": 58, "unit": "°C" },
+          "duration": { "value": 15, "unit": "min" }
+        },
+        {
+          "temperature": { "value": 66, "unit": "°C" },
+          "duration": { "value": 45, "unit": "min" },
+          "transition": {
+            "method": "infusion",
+            "water": { "value": 4, "unit": "L" },
+            "waterTemperature": { "value": 95, "unit": "°C" }
+          }
+        }
+      ],
+      "mashOut": {
+        "temperature": { "value": 76, "unit": "°C" },
+        "duration": { "value": 5, "unit": "min" },
+        "transition": {
+          "method": "decoction",
+          "portion": { "value": 6, "unit": "L" },
+          "consistency": "thin",
+          "boilDuration": { "value": 5, "unit": "min" }
+        }
+      }
+    },
+    {
+      "phase": "boil",
+      "duration": { "value": 60, "unit": "min" },
+      "hops": [
+        {
+          "name": "Hallertauer Mittelfrüh",
+          "quantity": { "value": 25, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 10, "unit": "min" }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": { "value": 12, "unit": "°C" },
+      "duration": { "value": 10, "unit": "d" },
+      "cultures": [
+        {
+          "name": "Dry lager yeast",
+          "quantity": { "value": 11.5, "unit": "g" }
+        }
+      ]
+    }
+  ]
+}

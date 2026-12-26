@@ -7,9 +7,9 @@ Omitted and empty ingredient lists have the same meaning.
 from copy import deepcopy
 from pathlib import Path
 try:
-    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION
+    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC2_VERSION,RC2_SCHEMA,mash_transitions
 except ImportError:
-    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION
+    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC2_VERSION,RC2_SCHEMA,mash_transitions
 
 ROOT=Path(__file__).resolve().parents[1]
 FLAT_SCHEMA=ROOT/"v1.0.0/open-brew-1-0-0.flat-draft.schema.json"
@@ -143,9 +143,32 @@ def _append(out,kind,fields,additions=None):
     if additions:row["additions"]=additions
     out.append(row)
 
+def _require_legacy_mash_representation(recipe):
+    for i,s in enumerate(recipe["process"]):
+        for _,path in mash_transitions(s,("process",i)):
+            fail("unsupported_mash_transition",path,"The target contract cannot preserve this mash transition.")
+
+def rc1_to_rc2(recipe):
+    errors=validate(recipe,read_json(SCHEMA))
+    if errors:raise ConversionError(errors)
+    result={**deepcopy(recipe),"openBrewVersion":RC2_VERSION}
+    errors=validate(result,read_json(RC2_SCHEMA))
+    if errors:raise ConversionError(errors)
+    return result
+
+def rc2_to_rc1(recipe):
+    errors=validate(recipe,read_json(RC2_SCHEMA))
+    if errors:raise ConversionError(errors)
+    _require_legacy_mash_representation(recipe)
+    result={**deepcopy(recipe),"openBrewVersion":VERSION}
+    errors=validate(result,read_json(SCHEMA))
+    if errors:raise ConversionError(errors)
+    return result
+
 def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
     errors=validate(recipe,hybrid_schema)
     if errors:raise ConversionError(errors)
+    _require_legacy_mash_representation(recipe)
     if flat_schema is None:flat_schema=read_json(FLAT_SCHEMA)
     for k in ("style","source"):
         if k in recipe["info"]:
