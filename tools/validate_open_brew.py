@@ -34,12 +34,38 @@ def read_json(path):
         return result
     def reject_constant(value):
         raise ValueError(f"non-JSON number: {value}")
-    def real(value):
-        parsed=float(value)
-        if not isfinite(parsed) or Decimal(str(parsed))!=Decimal(value):
-            raise ValueError("number outside interoperable decimal range")
-        return parsed
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs,parse_constant=reject_constant,parse_float=real)
+    # Parse all decimals exactly before deciding if a field is interpreted.
+    # Opaque namespaced extension values need not fit the core's binary64 profile.
+    parsed=json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs,parse_constant=reject_constant,parse_float=Decimal)
+    def normalize(value,path=(),opaque=False):
+        if isinstance(value,dict):
+            return {k:normalize(x,(*path,k),opaque or (not path and k=="extensions")) for k,x in value.items()}
+        if isinstance(value,list):
+            return [normalize(x,(*path,i),opaque) for i,x in enumerate(value)]
+        if isinstance(value,Decimal) and not opaque:
+            result=float(value)
+            if not isfinite(result) or Decimal(str(result))!=value:
+                raise ValueError("number outside interoperable decimal range")
+            return result
+        return value
+    return normalize(parsed)
+
+def dump_json(value,*,sort_keys=False,ensure_ascii=False):
+    """JSON serialization with arbitrary opaque Decimal values as number tokens.
+
+    Exact numeric values are preserved. For byte-exact original spelling retain
+    the raw original file; the object-based translator does not promise spacing,
+    exponent case or key-order identity.
+    """
+    if isinstance(value,Decimal):
+        if not value.is_finite():raise ValueError("non-JSON number")
+        return str(value)
+    if isinstance(value,dict):
+        keys=sorted(value) if sort_keys else value
+        return "{"+",".join(json.dumps(k,ensure_ascii=ensure_ascii)+":"+dump_json(value[k],sort_keys=sort_keys,ensure_ascii=ensure_ascii) for k in keys)+"}"
+    if isinstance(value,(list,tuple)):
+        return "["+",".join(dump_json(x,sort_keys=sort_keys,ensure_ascii=ensure_ascii) for x in value)+"]"
+    return json.dumps(value,ensure_ascii=ensure_ascii,allow_nan=False,separators=(",",":"))
 
 def pointer(path):
     return "".join("/"+str(p).replace("~","~0").replace("/","~1") for p in path)
@@ -69,20 +95,24 @@ def _schema_errors(schema,recipe):
         return [issue("schema",v.absolute_path,v.message)]
     return sorted([result for e in validator.iter_errors(recipe) for result in refine(e)],key=lambda e:(e["path"],e["code"],e["message"]))
 
-def _bounded_numbers(value,path=()):
-    # All JSON number operands must survive interoperable binary64 reading as finite.
+def _bounded_numbers(value,path=(),opaque=False):
+    # Core operands must be interoperable. Extension numbers are not operands
+    # until an independently validated extension implementation interprets them.
     if isinstance(value,dict):
         for k,x in value.items():
-            yield from _bounded_numbers(x,(*path,k))
+            yield from _bounded_numbers(x,(*path,k),opaque or (not path and k=="extensions"))
     elif isinstance(value,list):
         for i,x in enumerate(value):
-            yield from _bounded_numbers(x,(*path,i))
-    elif type(value) in (float,int):
+            yield from _bounded_numbers(x,(*path,i),opaque)
+    elif type(value) in (float,int) or isinstance(value,Decimal):
         try:
-            if not isfinite(value) or abs(value)>MAX_INTEGER:
+            if opaque:
+                if isinstance(value,float) and not isfinite(value):raise ValueError()
+                if isinstance(value,Decimal) and not value.is_finite():raise ValueError()
+            elif not isfinite(value) or abs(value)>MAX_INTEGER or isinstance(value,Decimal) and Decimal(str(float(value)))!=value:
                 raise ValueError()
         except (OverflowError,ValueError):
-            yield issue("invalid_number",path,"Number exceeds finite safe interoperability range.")
+            yield issue("invalid_number",path,"Number is not valid JSON or exceeds the interpreted core number range.")
 
 GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
 

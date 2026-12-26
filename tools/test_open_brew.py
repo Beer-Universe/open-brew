@@ -1,9 +1,10 @@
 from copy import deepcopy
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from jsonschema import Draft202012Validator
-from validate_open_brew import SCHEMA,read_json,validate,compile_plan,ticks,MAX_INTEGER
+from validate_open_brew import SCHEMA,read_json,validate,compile_plan,ticks,MAX_INTEGER,dump_json
 from hybrid_conversion import draft_to_rc,rc_to_draft,ConversionError,FLAT_SCHEMA
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -181,6 +182,20 @@ class ContractTests(unittest.TestCase):
         for bad in ('{"x":1,"x":2}','{"x":NaN}','{"x":1e309}','{"x":1e-999}','{"x":1.00000000000000001}'):
             with self.assertRaises(ValueError,msg=bad):read(bad)
         self.assertEqual(read('{"x":1.13}'),{"x":1.13})
+    def test_lossless_opaque_extension_numbers(self):
+        def read(text):return read_json(SimpleNamespace(read_text=lambda **kwargs:text))
+        extension='{"extensions":{"example.exact":{"huge":9007199254740993901,"exponent":1e999,"precision":0.12345678901234567890123456789}}}'
+        parsed=read(extension)["extensions"]
+        x=example("example.min");x["extensions"]=parsed
+        self.assertEqual(validate(x,self.schema),[])
+        restored=draft_to_rc(rc_to_draft(x,self.flat_schema,self.schema),self.flat_schema,self.schema)
+        self.assertEqual(restored["extensions"],parsed)
+        serialized=dump_json(restored)
+        self.assertIn("9007199254740993901",serialized)
+        self.assertIn("0.12345678901234567890123456789",serialized)
+        self.assertEqual(read(serialized)["extensions"]["example.exact"]["exponent"],Decimal("1e999"))
+        x["extensions"]["example.exact"]["invalid"]=float("inf")
+        self.check("invalid_number",x)
     def test_timestamp_and_localized_names(self):
         self.recipe["info"]["createdAt"]="2026-12-26T14:00:00"
         self.check("schema")
