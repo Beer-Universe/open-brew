@@ -1,0 +1,132 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000022",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Pale Ale mit Zielwasserprofil",
+      "en": "Pale ale with a target water profile"
+    }
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "post_boil_hot"
+  },
+  "targets": {
+    "water": {
+      "at": "before_grist_or_wort_contact",
+      "calcium": {
+        "value": 55,
+        "unit": "mg/L"
+      },
+      "magnesium": {
+        "value": 7,
+        "unit": "mg/L"
+      },
+      "sodium": {
+        "value": 8,
+        "unit": "mg/L"
+      },
+      "chloride": {
+        "value": 62,
+        "unit": "mg/L"
+      },
+      "sulfate": {
+        "value": 70,
+        "unit": "mg/L"
+      },
+      "bicarbonate": {
+        "value": 25,
+        "unit": "mg/L"
+      },
+      "alkalinity": {
+        "value": 22,
+        "unit": "mg/L as CaCO3"
+      }
+    }
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": {
+        "value": 20,
+        "unit": "L"
+      },
+      "grist": [
+        {
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": {
+            "value": 65,
+            "unit": "°C"
+          },
+          "duration": {
+            "value": 60,
+            "unit": "min"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "lauter",
+      "sparge": {
+        "water": {
+          "value": 8,
+          "unit": "L"
+        }
+      }
+    },
+    {
+      "phase": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "hops": [
+        {
+          "name": "Cascade",
+          "quantity": {
+            "value": 25,
+            "unit": "g"
+          },
+          "timing": {
+            "beforeEnd": {
+              "value": 10,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": {
+        "value": 19,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "d"
+      },
+      "cultures": [
+        {
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          }
+        }
+      ]
+    }
+  ]
+}

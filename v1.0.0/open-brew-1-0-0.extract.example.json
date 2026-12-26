@@ -1,0 +1,71 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000031",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Extraktbier ohne Maische mit Gewürz",
+      "en": "Extract beer with spice, no mash"
+    }
+  },
+  "batch": {
+    "volume": { "value": 20, "unit": "L" },
+    "at": "post_boil_hot"
+  },
+  "targets": {
+    "carbonation": { "value": 4.5, "unit": "g/L" }
+  },
+  "process": [
+    {
+      "phase": "boil",
+      "duration": { "value": 60, "unit": "min" },
+      "hops": [
+        {
+          "name": "Cascade",
+          "quantity": { "value": 25, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 10, "unit": "min" }
+          }
+        }
+      ],
+      "water": { "value": 24, "unit": "L" },
+      "fermentables": [
+        {
+          "name": "Dry malt extract",
+          "quantity": { "value": 3, "unit": "kg" },
+          "timing": {
+            "afterStart": { "value": 0, "unit": "min" }
+          }
+        }
+      ],
+      "otherAdditions": [
+        {
+          "name": "Coriander seed",
+          "quantity": { "value": 6, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 5, "unit": "min" }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": { "value": 19, "unit": "°C" },
+      "duration": { "value": 10, "unit": "d" },
+      "cultures": [
+        {
+          "name": "Dry ale yeast",
+          "quantity": { "value": 11.5, "unit": "g" }
+        }
+      ]
+    },
+    {
+      "phase": "packaging",
+      "container": "keg",
+      "carbonation": {
+        "method": "forced",
+        "temperature": { "value": 6, "unit": "°C" }
+      }
+    }
+  ]
+}

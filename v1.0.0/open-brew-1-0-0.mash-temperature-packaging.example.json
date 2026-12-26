@@ -1,0 +1,103 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000030",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Temperaturrampen und Flaschenreifung",
+      "en": "Mash temperature ramp and bottle conditioning"
+    }
+  },
+  "batch": {
+    "volume": { "value": 20, "unit": "L" },
+    "at": "post_boil_hot"
+  },
+  "targets": {
+    "carbonation": { "value": 5, "unit": "g/L" }
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": { "value": 26, "unit": "L" },
+      "grist": [
+        {
+          "name": "Pale malt",
+          "quantity": { "value": 4, "unit": "kg" }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": { "value": 63, "unit": "°C" },
+          "duration": { "value": 35, "unit": "min" },
+          "endTemperature": { "value": 62, "unit": "°C" }
+        },
+        {
+          "temperature": { "value": 72, "unit": "°C" },
+          "duration": { "value": 20, "unit": "min" },
+          "rampDuration": { "value": 8, "unit": "min" },
+          "transition": {
+            "method": "directHeat"
+          },
+          "endTemperature": { "value": 71, "unit": "°C" }
+        }
+      ],
+      "mashOut": {
+        "temperature": { "value": 76, "unit": "°C" },
+        "rampDuration": { "value": 5, "unit": "min" }
+      }
+    },
+    {
+      "phase": "boil",
+      "duration": { "value": 60, "unit": "min" },
+      "hops": [
+        {
+          "name": "Cascade",
+          "quantity": { "value": 25, "unit": "g" },
+          "timing": {
+            "beforeEnd": { "value": 10, "unit": "min" }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": { "value": 19, "unit": "°C" },
+      "duration": { "value": 10, "unit": "d" },
+      "cultures": [
+        {
+          "name": "Dry ale yeast",
+          "quantity": { "value": 11.5, "unit": "g" }
+        }
+      ]
+    },
+    {
+      "phase": "conditioning",
+      "temperature": { "value": 5, "unit": "°C" },
+      "duration": { "value": 7, "unit": "d" }
+    },
+    {
+      "phase": "packaging",
+      "container": "bottle",
+      "temperature": { "value": 16, "unit": "°C" },
+      "carbonation": {
+        "method": "priming",
+        "temperature": { "value": 18, "unit": "°C" },
+        "agent": {
+          "name": "Sugar",
+          "quantity": { "value": 100, "unit": "g" }
+        }
+      },
+      "otherAdditions": [
+        {
+          "name": "Vanilla extract",
+          "quantity": { "value": 3, "unit": "mL" }
+        }
+      ]
+    },
+    {
+      "phase": "conditioning",
+      "temperature": { "value": 18, "unit": "°C" },
+      "duration": { "value": 14, "unit": "d" }
+    }
+  ]
+}

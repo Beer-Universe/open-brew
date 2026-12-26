@@ -10,6 +10,7 @@ This draft branch is **not a stable release**. The intended wire marker is `1.0.
 - [Minimal pale ale](v1.0.0/open-brew-1-0-0.example.min.json) and [all format examples](v1.0.0/README.md)
 - [Field reference](v1.0.0/FIELDS.md)
 - [Rezept- und Prozessleitfaden (Deutsch)](v1.0.0/PROZESS.md)
+- [Optional ingredient facts](v1.0.0/INGREDIENTS.md) and [water targets](v1.0.0/WATER.md)
 - [Validation, historical imports and limits](v1.0.0/README.md)
 
 Portable recipe identity, planned physical quantities and explicit units, localized human descriptions, chronological process blocks, and named timing anchors form the core. An independent brew report records the actual measurements. Validity is not device compatibility, a validated heat balance or guaranteed automation.

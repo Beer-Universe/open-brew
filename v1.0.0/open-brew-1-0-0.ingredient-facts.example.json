@@ -1,0 +1,223 @@
+{
+  "openBrewVersion": "1.0.0",
+  "recipeId": "00000000-0000-4000-8000-000000000009",
+  "revision": 1,
+  "info": {
+    "name": {
+      "de": "Zutaten mit optionalen Fachdaten",
+      "en": "Ingredients with optional domain data"
+    }
+  },
+  "batch": {
+    "volume": {
+      "value": 20,
+      "unit": "L"
+    },
+    "at": "post_boil_hot"
+  },
+  "process": [
+    {
+      "phase": "mash",
+      "water": {
+        "value": 26,
+        "unit": "L"
+      },
+      "grist": [
+        {
+          "name": "Pale malt",
+          "quantity": {
+            "value": 4,
+            "unit": "kg"
+          },
+          "material": "malt",
+          "manufacturer": "Example Maltings",
+          "productRef": {
+            "system": "org.example.maltings.products",
+            "id": "P-004"
+          },
+          "maltColor": {
+            "value": 5,
+            "unit": "EBC"
+          },
+          "extractYield": {
+            "value": 80,
+            "unit": "%",
+            "basis": "fine_grind_dry"
+          },
+          "diastaticPower": {
+            "value": 250,
+            "unit": "WK"
+          }
+        },
+        {
+          "name": "Flaked barley",
+          "material": "grain",
+          "quantity": {
+            "value": 0.5,
+            "unit": "kg"
+          },
+          "diastaticPower": {
+            "value": 0,
+            "unit": "Lintner"
+          }
+        }
+      ],
+      "rests": [
+        {
+          "temperature": {
+            "value": 65,
+            "unit": "°C"
+          },
+          "duration": {
+            "value": 60,
+            "unit": "min"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "lauter",
+      "firstWortHops": [
+        {
+          "name": "Whole cone hops",
+          "quantity": {
+            "value": 15,
+            "unit": "g"
+          },
+          "form": "whole_cone",
+          "productRef": {
+            "system": "org.example.hops.products",
+            "id": "F-001"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "boil",
+      "duration": {
+        "value": 60,
+        "unit": "min"
+      },
+      "hops": [
+        {
+          "name": "Cascade",
+          "quantity": {
+            "value": 25,
+            "unit": "g"
+          },
+          "timing": {
+            "beforeEnd": {
+              "value": 10,
+              "unit": "min"
+            }
+          },
+          "form": "pellet",
+          "manufacturer": "Example Hops",
+          "productRef": {
+            "system": "org.example.hops.products",
+            "id": "C-001"
+          },
+          "alphaAcid": {
+            "value": 6,
+            "unit": "%"
+          }
+        }
+      ],
+      "fermentables": [
+        {
+          "name": "Brewing sugar",
+          "material": "sugar",
+          "quantity": {
+            "value": 100,
+            "unit": "g"
+          },
+          "extractYield": {
+            "value": 100,
+            "unit": "%",
+            "basis": "as_supplied"
+          },
+          "timing": {
+            "beforeEnd": {
+              "value": 10,
+              "unit": "min"
+            }
+          }
+        }
+      ],
+      "otherAdditions": [
+        {
+          "name": "Example clarifier",
+          "quantity": {
+            "value": 1,
+            "unit": "g"
+          },
+          "manufacturer": "Example Ingredients",
+          "productRef": {
+            "system": "org.example.ingredients.products",
+            "id": "CL-02"
+          },
+          "timing": {
+            "beforeEnd": {
+              "value": 5,
+              "unit": "min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fermentation",
+      "temperature": {
+        "value": 19,
+        "unit": "°C"
+      },
+      "duration": {
+        "value": 10,
+        "unit": "d"
+      },
+      "cultures": [
+        {
+          "name": "Dry ale yeast",
+          "quantity": {
+            "value": 11.5,
+            "unit": "g"
+          },
+          "manufacturer": "Example Yeast Laboratory",
+          "productRef": {
+            "system": "org.example.yeast.products",
+            "id": "0007"
+          },
+          "strainRef": {
+            "system": "org.example.yeast.strains",
+            "id": "S-123"
+          },
+          "form": "dry",
+          "viableCellCount": {
+            "value": 100000000000,
+            "unit": "cells"
+          }
+        }
+      ],
+      "hops": [
+        {
+          "name": "Example dry hop",
+          "quantity": {
+            "value": 5,
+            "unit": "g"
+          },
+          "form": "plug",
+          "timing": {
+            "afterStart": {
+              "value": 5,
+              "unit": "d"
+            }
+          },
+          "contactDuration": {
+            "value": 3,
+            "unit": "d"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,9 +6,9 @@ Omitted and empty ingredient lists have the same meaning.
 """
 from copy import deepcopy
 try:
-    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
+    from .validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions,INGREDIENT_FACTS
 except ImportError:
-    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions
+    from validate_open_brew import read_json,validate,_schema_errors,issue,ticks,VERSION,SCHEMA,RC1_VERSION,RC1_SCHEMA,RC2_VERSION,RC2_SCHEMA,HISTORICAL,mash_transitions,INGREDIENT_FACTS
 
 FLAT_SCHEMA=HISTORICAL/"flat-draft.schema.json"
 ORDER={name:i for i,name in enumerate(("mash_in","mash_rest","mash_out","sparge","first_wort","boil","whirlpool","fermentation","conditioning"))}
@@ -132,8 +132,11 @@ def _legacy_additions(s,p,first=False):
             actual="firstWortHops"
         else:actual=group
         for j,a in enumerate(values):
-            path=(*p,actual,j)
+            path=(*p,"firstWort",actual,j) if first and group!="hops" else (*p,actual,j)
             fields=deepcopy(a)
+            for field in INGREDIENT_FACTS:
+                if field in fields:
+                    fail("unsupported_hybrid_field",(*path,field),"This ingredient fact has no field in the pinned flat draft.")
             if "contactDuration" in fields:
                 fail("unsupported_hybrid_field",(*path,"contactDuration"),"The flat draft has no independent hop-contact duration.")
             idx=fields.pop("order",None)
@@ -195,6 +198,8 @@ def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
         hybrid_schema=read_json(matched)
     errors=validate(recipe,hybrid_schema)
     if errors:raise ConversionError(errors)
+    if "water" in recipe.get("targets",{}):
+        fail("unsupported_water_target",("targets","water"),"The flat draft has no brewing-water target field.")
     _require_legacy_mash_representation(recipe)
     flat_schema=_pinned_schema(FLAT_SCHEMA,flat_schema)
     for k in ("style","source"):
@@ -204,7 +209,7 @@ def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
     steps=out["steps"]
     for i,s in enumerate(recipe["process"]):
         p=("process",i);kind=s["phase"]
-        if kind in ("heat","souring"):
+        if kind in ("heat","souring","packaging"):
             fail("unsupported_hybrid_phase",(*p,"phase"),"This phase has no flat-draft representation.")
         for k in ("id","endCondition","maximumDuration","purpose","restingTime"):
             if k in s:
@@ -214,8 +219,13 @@ def rc_to_draft(recipe,flat_schema=None,hybrid_schema=None):
         if kind=="mash":
             _append(steps,"mash_in",copy_keys(s,("water","label","description")),_legacy_additions(s,p))
             for j,r in enumerate(s.get("rests",[])):
+                for key in ("rampDuration","endTemperature"):
+                    if key in r:fail("unsupported_hybrid_field",(*p,"rests",j,key),"The flat draft has no separate ramp or end-of-hold temperature.")
                 _append(steps,"mash_rest",copy_keys(r,("temperature","duration","label","description")),_legacy_additions(r,(*p,"rests",j)))
-            if "mashOut" in s:_append(steps,"mash_out",copy_keys(s["mashOut"],("temperature","duration","label","description")))
+            if "mashOut" in s:
+                for key in ("rampDuration","endTemperature"):
+                    if key in s["mashOut"]:fail("unsupported_hybrid_field",(*p,"mashOut",key),"The flat draft has no separate ramp or end-of-hold temperature.")
+                _append(steps,"mash_out",copy_keys(s["mashOut"],("temperature","duration","label","description")))
         elif kind=="lauter":
             for k in ("label","description"):
                 if k in s:fail("unsupported_hybrid_field",(*p,k),"Top-level lauter metadata has no exact flat representation.")

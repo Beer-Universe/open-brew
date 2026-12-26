@@ -32,11 +32,12 @@ class MashTransitionTests(unittest.TestCase):
         rc2 = read_json(RC2_SCHEMA)
         Draft202012Validator.check_schema(current)
         self.assertEqual(current["properties"]["openBrewVersion"]["const"], VERSION)
-        self.assertEqual(set(rc2["$defs"]["mashTransition"]["oneOf"][0]["properties"]),
-                         set(current["$defs"]["mashTransition"]["oneOf"][0]["properties"]))
-        self.assertEqual(rc2["$defs"]["mashTransition"], current["$defs"]["mashTransition"])
-        self.assertEqual(rc2["$defs"]["mashRest"], current["$defs"]["mashRest"])
-        self.assertEqual(rc2["$defs"]["mashOut"], current["$defs"]["mashOut"])
+        old=rc2["$defs"]["mashTransition"]
+        new=deepcopy(current["$defs"]["mashTransition"])
+        new["oneOf"]=[case for case in new["oneOf"] if case["properties"]["method"]["const"] in ("decoction","infusion")]
+        self.assertEqual(old,new)
+        for name in ("mashRest","mashOut"):
+            self.assertTrue(all(current["$defs"][name]["properties"][k]==v for k,v in rc2["$defs"][name]["properties"].items()))
 
     def test_examples_are_valid_and_use_distinct_draws(self):
         expected = {

@@ -122,6 +122,12 @@ def _bounded_numbers(value,path=(),opaque=False):
 
 GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
 
+# These recipe-local ingredient facts do not alter timing or the physical dose.
+# They are emitted unchanged for downstream identity resolution and calculations.
+INGREDIENT_FACTS=("manufacturer","productRef","material","extractYield","diastaticPower",
+                  "form","strainRef","viableCellCount")
+
+
 def mash_transitions(phase,path):
     """Yield rest/mash-out targets and exact paths to their declared transitions."""
     if phase.get("phase")!="mash":return
@@ -144,7 +150,7 @@ def _validate(recipe,schema,compile_events=False):
     if errs:return errs,[]
     errors=[];events=[]
     seen=set();has_mash=False;hot=False;fermentable=False;fermentation=False;pitched=False;cold=False;boils=[]
-    pending_contacts=[]
+    pending_contacts=[];packaging_index=None
     def add(code,p,msg):errors.append(issue(code,p,msg))
     def time(q,p):
         try:return ticks(q)
@@ -166,10 +172,17 @@ def _validate(recipe,schema,compile_events=False):
                 {"temperature":rest["temperature"],"durationMicros":duration(rest,(*tp,"rests",j))}
                 for j,rest in enumerate(t.get("rests",[]))]
             event["boilDurationMicros"]=time(t["boilDuration"],(*tp,"boilDuration"))
-        else:
+        elif method=="infusion":
             event["water"]=t["water"]
             if "waterTemperature" in t:event["waterTemperature"]=t["waterTemperature"]
         if compile_events:events.append(event)
+    def mash_hold(target,p,kind):
+        event={"kind":kind,"path":pointer(p),"temperature":target["temperature"],"durationMicros":duration(target,p)}
+        if "rampDuration" in target:
+            event["rampDurationMicros"]=time(target["rampDuration"],(*p,"rampDuration"))
+        if "endTemperature" in target:event["endTemperature"]=target["endTemperature"]
+        if compile_events:events.append(event)
+        return event["durationMicros"]
     def collect(s,p,span,kind,untimed=False,first_wort=False):
         nonlocal fermentable,pitched
         rows=[]
@@ -207,6 +220,7 @@ def _validate(recipe,schema,compile_events=False):
             if compile_events:
                 event={"kind":"addition","path":pointer(path),"group":group,"name":a["name"],
                     "quantity":a["quantity"],"anchor":anchor,"offsetMicros":offset,"elapsedMicros":elapsed}
+                event.update({field:a[field] for field in INGREDIENT_FACTS if field in a})
                 if residence is not None:event["contactDurationMicros"]=residence
                 emitted.append(event)
         # Exact within-step time; equal times retain explicit or canonical group/index order.
@@ -232,7 +246,12 @@ def _validate(recipe,schema,compile_events=False):
             if phase["id"] in seen:add("duplicate_phase_id",(*p,"id"),"Phase ID must be unique.")
             seen.add(phase["id"])
         if compile_events:
-            events.append({"kind":"phase","path":pointer(p),"phase":kind,"durationMicros":span})
+            event={"kind":"phase","path":pointer(p),"phase":kind,"durationMicros":span}
+            if kind=="packaging":
+                for field in ("container","temperature","carbonation"):
+                    if field in phase:event[field]=phase[field]
+            if kind=="conditioning" and packaging_index is not None:event["afterPackaging"]=True
+            events.append(event)
         if kind in ("mash","lauter","boil","whirlpool","heat","souring") and cold:
             add("phase_order",(*p,"phase"),"Hot processing after alcoholic fermentation is outside the core profile.")
         if kind=="mash":
@@ -245,16 +264,14 @@ def _validate(recipe,schema,compile_events=False):
                 rp=(*p,"rests",j)
                 hot=True
                 mash_transition(rest,rp,mash_material)
-                rest_span=duration(rest,rp)
-                if compile_events:events.append({"kind":"rest","path":pointer(rp),"temperature":rest["temperature"],"durationMicros":rest_span})
+                rest_span=mash_hold(rest,rp,"rest")
                 collect(rest,rp,rest_span,"mash_rest")
                 mash_material=mash_material or bool(rest.get("fermentables"))
             if "mashOut" in phase:
                 hot=True
                 mop=(*p,"mashOut");mo=phase["mashOut"]
                 mash_transition(mo,mop,mash_material)
-                out_span=duration(mo,mop)
-                if compile_events:events.append({"kind":"mashOut","path":pointer(mop),"temperature":mo["temperature"],"durationMicros":out_span})
+                mash_hold(mo,mop,"mashOut")
         elif kind=="lauter":
             if not has_mash or any(pr["phase"] not in ("mash","lauter") for pr in recipe["process"][:i]):
                 add("phase_order",(*p,"phase"),"Lautering or first-wort additions require the preceding mash process.")
@@ -270,10 +287,24 @@ def _validate(recipe,schema,compile_events=False):
                 add("phase_order",(*p,"phase"),"Core kettle souring needs prior hot processing and a later boil.")
             collect(phase,p,span,kind)
         elif kind=="fermentation":
+            if packaging_index is not None:
+                add("phase_order",(*p,"phase"),"After the packaging checkpoint use conditioning; new bulk fermentation is outside this profile.")
             cold=True;fermentation=True
             collect(phase,p,span,kind)
+        elif kind=="packaging":
+            if not fermentation:
+                add("phase_order",(*p,"phase"),"Packaging requires prior alcoholic fermentation.")
+            if packaging_index is not None:
+                add("phase_order",(*p,"phase"),"Only one packaging checkpoint for the same material stream is supported.")
+            else:packaging_index=i
+            cold=True
+            collect(phase,p,None,kind,True)
         elif kind=="conditioning":
             if not fermentation:add("phase_order",(*p,"phase"),"Conditioning requires prior alcoholic fermentation.")
+            if packaging_index is not None:
+                for group in GROUPS:
+                    if phase.get(group):
+                        add("post_packaging_additions_unsupported",(*p,group),"Additions must occur before or at packaging in this profile.")
             cold=True
             collect(phase,p,span,kind)
         if "maximumDuration" in phase:
@@ -297,10 +328,10 @@ def _validate(recipe,schema,compile_events=False):
     # An explicit cold-hop timer may cross successive fermentation/conditioning phases.
     # An event-bound phase leaves the actual elapsed contact horizon unknown; do not infer.
     for i,elapsed,residence,path in pending_contacts:
-        cold_spans=spans[i:]
+        cold_spans=spans[i:packaging_index] if packaging_index is not None and i<packaging_index else spans[i:]
         if elapsed is not None and all(s is not None for s in cold_spans):
             if elapsed+residence>sum(cold_spans):
-                add("contact_outside_process",(*path,"contactDuration"),"Contact duration ends beyond the declared cold-side process.")
+                add("contact_outside_process",(*path,"contactDuration"),"Contact duration ends beyond the declared cold-side process or the packaging checkpoint.")
     return sorted(errors,key=lambda e:(e["path"],e["code"],e["message"])),events
 
 def validate(recipe,schema=None):
@@ -316,6 +347,14 @@ def compile_plan(recipe,schema=None):
     for i,p in enumerate(recipe["process"]):
         for _,path in mash_transitions(p,("process",i)):
             blockers.append(issue("mash_transition_requires_profile",path,"Execution needs an adapter that can handle this explicit mash transition."))
+        if p["phase"]=="mash":
+            holds=[(target,("process",i,"rests",j)) for j,target in enumerate(p.get("rests",[]))]
+            if "mashOut" in p:holds.append((p["mashOut"],("process",i,"mashOut")))
+            for target,path in holds:
+                for field in ("rampDuration","endTemperature"):
+                    if field in target:blockers.append(issue("mash_temperature_profile_required",(*path,field),"Execution needs an adapter supporting the explicit ramp or end-of-hold temperature."))
+        if p["phase"]=="packaging":
+            blockers.append(issue("packaging_requires_profile",("process",i),"Packaging and carbonation intent require an explicitly supported packaging profile and operator validation."))
         if "endCondition" in p:
             blockers.append(issue("event_bound_phase",("process",i,"endCondition"),"Execution needs a device/profile capable of observing this end condition."))
     for name,value in recipe.get("extensions",{}).items():
