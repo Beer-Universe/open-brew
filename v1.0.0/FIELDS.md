@@ -36,7 +36,7 @@
 | fermentable | maltColor, material | material EBC, not finished beer color; optional malt/grain/adjunct/extract/sugar type |
 | fermentable | extractYield | optional extract mass %, 0–100; mandatory explicit fine_grind_dry, dry_matter or as_supplied basis when present |
 | fermentable | diastaticPower | nonnegative WK or Lintner; zero known; not applicable to explicitly extract/sugar/adjunct |
-| culture | form, strainRef, viableCellCount | dry/liquid; independently identified namespaced strain; optional planned positive whole viable cell count (cells), not mass/volume or concentration |
+| culture | form, strainRef, viableCellCount, pitchTemperature | dry/liquid; independently identified namespaced strain; optional planned positive whole viable cell count (cells), not mass/volume or concentration; planned receiving wort/beer temperature at this individual culture addition (°C), not phase temperature |
 | extensions | namespaced keys | optional opaque JSON; unknown mustUnderstand=true blocks compiler readiness |
 
 ## Explicit predecessor mapping

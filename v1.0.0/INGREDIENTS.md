@@ -75,13 +75,16 @@ Die Klassifikation ist unabhängig davon, wann Rohstoffe eingesetzt werden; kein
   "productRef": {"system": "org.example.yeast.products", "id": "0007"},
   "strainRef": {"system": "org.example.yeast.strains", "id": "S-123"},
   "form": "dry",
-  "viableCellCount": {"value": 100000000000, "unit": "cells"}
+  "viableCellCount": {"value": 100000000000, "unit": "cells"},
+  "pitchTemperature": {"value": 18, "unit": "°C"}
 }
 ```
 
 - **`productRef`** identifiziert das konkrete käufliche Produkt. **`strainRef`** identifiziert separat einen verlässlich zugeordneten Mikroorganismenstamm. Ein Hersteller-Produktcode ist nicht automatisch ein biologischer Stammcode; kein Gleichsetzen von Produkten oder Reinzuchtstämmen nur aufgrund ähnlicher Schreibweisen. Bei Mischkulturen oder unbekannter Identität `strainRef` weglassen; getrennte tatsächlich geplante Gaben können getrennte Einträge sein. Diese Felder gelten auch für Kulturen bei Kesselsäuerung. Die Bakteriengabe ersetzt keine alkoholische Gärkultur.
 - **`form`** ist `dry` oder `liquid` für die physische Form der im Rezept angegebenen Kulturmenge. Eine in Gramm abgewogene Trockenhefe vor dem Rehydrieren bleibt `dry`, eine in Millilitern dosierte Flüssigkultur bzw. ein Starter kann `liquid` sein, wenn bekannt. `quantity` bleibt eine ausdrückliche physische Dosis. Keine automatische Ableitung von Gramm aus Millilitern, auch keine Annahme „Trockenform bedeutet Masseneinheit; Flüssigform bedeutet Volumeneinheit“.
 - **`viableCellCount`** ist eine optionale geplante Gesamtzahl lebensfähiger Zellen, die diese einzelne Zugabe liefern soll, z.B. 100 Milliarden, nicht `cells/g`, `cells/mL`, ein Flaschenaufdruck zur Verpackungszeit oder der später gemessene Istwert. Zulässig sind positive ganze Zahlen bis 2^53−1 mit Einheit `cells`. Der exakte JSON-Zählwert verspricht keine biologische Messpräzision. Er ist eine zusätzliche Planangabe, kein Ersatz für die physische Dosis. Ohne belastbare Dosis-/Viabilitätsinformation nichts errechnen. Zellkonzentration und Lebensfähigkeit sind produkt-, alters- und handhabungsabhängig; CFU-Angaben nicht ohne Evidenz mit absoluten lebenden Einzelzellen gleichsetzen.
+
+- **`pitchTemperature`** ist die optionale geplante Temperatur der Würze/des Biers bei genau dieser Kulturzugabe, in °C. Sie ist nicht die Temperatur der Hefe selbst, die Gärführungstemperatur des Blocks oder ein gemessener Istwert. Bei mehreren Gaben kann jede eine eigene Anstelltemperatur haben. Unbekannt: weglassen; keine Temperatur aus der Gärstufe übernehmen. BeerXML 1.0 kennt keine entsprechende pro Kultur definierte Anstelltemperatur; ein Rückexport muss den Verlust ausdrücklich melden.
 
 ## Import, Export und Migration
 

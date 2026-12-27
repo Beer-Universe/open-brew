@@ -37,7 +37,7 @@ class IngredientFactTests(unittest.TestCase):
         minimal=example("example.min")
         for group in ("grist","hops","cultures"):
             a=next(p[group][0] for p in minimal["process"] if group in p)
-            for f in ("productRef","manufacturer","form","material","extractYield","diastaticPower","strainRef","viableCellCount"):
+            for f in ("productRef","manufacturer","form","material","extractYield","diastaticPower","strainRef","viableCellCount","pitchTemperature"):
                 self.assertNotIn(f,a)
     def test_ingredient_facts_compile_without_reinterpretation(self):
         recipe=example("ingredient-facts.example")
@@ -57,6 +57,7 @@ class IngredientFactTests(unittest.TestCase):
         self.assertEqual(yeast["strainRef"]["id"],"S-123")
         self.assertEqual(yeast["quantity"],q(11.5,"g"))
         self.assertEqual(yeast["viableCellCount"],q(100000000000,"cells"))
+        self.assertEqual(yeast["pitchTemperature"],q(18,"°C"))
         self.assertEqual(recipe,original)
         self.assertEqual(read_json(SimpleNamespace(read_text=lambda **kwargs:dump_json(recipe))),original)
     def test_manufacturer_and_product_reference_independent(self):
@@ -137,6 +138,24 @@ class IngredientFactTests(unittest.TestCase):
         a["form"]="slant";self.invalid(x,"schema");del a["form"]
         del a["quantity"];self.invalid(x,"schema") # cell count supplements, never replaces dose
         a["quantity"]=q(100000000000,"cells");self.invalid(x,"schema")
+    def test_pitch_temperature_independent_and_optional(self):
+        x=deepcopy(self.min)
+        phase=x["process"][-1]
+        a=phase["cultures"][0]
+        self.assertNotIn("pitchTemperature",a)
+        a["pitchTemperature"]=q(12.5,"°C")
+        phase["cultures"].append({"name":"Second culture","quantity":q(1,"g"),"pitchTemperature":q(17,"°C")})
+        self.assertEqual(validate(x,self.schema),[])
+        events=[e for e in compile_plan(x,self.schema)["events"] if e.get("group")=="cultures"]
+        self.assertEqual([e["pitchTemperature"] for e in events],[q(12.5,"°C"),q(17,"°C")])
+        self.assertNotEqual(a["pitchTemperature"],phase["temperature"])
+        for bad in (q(12,"°F"),q(True,"°C"),q(-31,"°C"),q(131,"°C"),None,{"value":12}):
+            a["pitchTemperature"]=bad
+            self.invalid(x,"schema")
+        a.pop("pitchTemperature")
+        self.assertEqual(validate(x,self.schema),[])
+        x["process"][1]["hops"][0]["pitchTemperature"]=q(12,"°C")
+        self.invalid(x,"schema")
     def test_all_typed_variants_and_scope(self):
         x=example("ingredient-facts.example")
         # Timed fermentable in boil, no-time grist, hops and other additions at local start.
@@ -154,7 +173,7 @@ class IngredientFactTests(unittest.TestCase):
         current=flat_to_current(flat)
         self.assertEqual(validate(current,self.schema),[])
         for ev in compile_plan(current,self.schema)["events"]:
-            self.assertFalse(any(f in ev for f in ("manufacturer","productRef","diastaticPower","extractYield","viableCellCount","form")))
+            self.assertFalse(any(f in ev for f in ("manufacturer","productRef","diastaticPower","extractYield","viableCellCount","form","pitchTemperature")))
         self.assertEqual(rc_to_draft(current),flat)
         self.assertEqual(rc1_to_current(current_to_rc1(current)),current)
     def test_downcast_each_new_field_blocks(self):
@@ -163,7 +182,7 @@ class IngredientFactTests(unittest.TestCase):
             (0,"grist","material","malt"),(0,"grist","extractYield",y(80,"fine_grind_dry")),
             (0,"grist","diastaticPower",q(0,"WK")),(1,"hops","form","pellet"),
             (2,"cultures","strainRef",ref("S")), (2,"cultures","form","dry"),
-            (2,"cultures","viableCellCount",q(100,"cells")),
+            (2,"cultures","viableCellCount",q(100,"cells")), (2,"cultures","pitchTemperature",q(12,"°C")),
         ]
         for idx,group,field,value in changes:
             with self.subTest(group=group,field=field):

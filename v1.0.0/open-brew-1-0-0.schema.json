@@ -1103,6 +1103,10 @@
         },
         "viableCellCount": {
           "$ref": "#/$defs/viableCellCount"
+        },
+        "pitchTemperature": {
+          "$ref": "#/$defs/temperature",
+          "description": "Optional planned temperature of the receiving wort or beer at this individual culture addition; not the phase temperature, the culture's own temperature, or a measured batch value."
         }
       },
       "required": [
@@ -1165,6 +1169,10 @@
         },
         "viableCellCount": {
           "$ref": "#/$defs/viableCellCount"
+        },
+        "pitchTemperature": {
+          "$ref": "#/$defs/temperature",
+          "description": "Optional planned temperature of the receiving wort or beer at this individual culture addition; not the phase temperature, the culture's own temperature, or a measured batch value."
         }
       },
       "required": [

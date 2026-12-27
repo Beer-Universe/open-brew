@@ -125,7 +125,7 @@ GROUPS=("grist","fermentables","cultures","hops","otherAdditions")
 # These recipe-local ingredient facts do not alter timing or the physical dose.
 # They are emitted unchanged for downstream identity resolution and calculations.
 INGREDIENT_FACTS=("manufacturer","productRef","material","extractYield","diastaticPower",
-                  "form","strainRef","viableCellCount")
+                  "form","strainRef","viableCellCount","pitchTemperature")
 
 
 def has_possible_mash_material(additions):

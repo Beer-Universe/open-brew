@@ -195,6 +195,10 @@
           "viableCellCount": {
             "value": 100000000000,
             "unit": "cells"
+          },
+          "pitchTemperature": {
+            "value": 18,
+            "unit": "°C"
           }
         }
       ],
