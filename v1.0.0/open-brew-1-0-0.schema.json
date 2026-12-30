@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Open Brew 1.0.0 (unreleased draft)",
+  "title": "Open Brew 1.0.0",
   "description": "One chronological sequence of typed brewing phase blocks; separate goal, provenance and execution facts.",
   "type": "object",
   "properties": {

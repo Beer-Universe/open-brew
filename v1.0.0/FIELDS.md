@@ -1,4 +1,4 @@
-# Open Brew 1.0.0 fields (unreleased draft)
+# Open Brew 1.0.0 fields
 
 | Scope | Field | Meaning |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 ## Explicit predecessor mapping
 
-| Former flat draft | Current grouped draft (via explicit RC1 mapping) |
+| Former flat draft | Canonical grouped format (via explicit RC1 mapping) |
 |---|---|
 | root name/summary/description/author/timestamps | info fields, exactly preserved |
 | recipeId, revision, batch, targets, extensions, postBoilHopContact | same root fields |
@@ -58,4 +58,4 @@
 | unsupported/invalid legacy alphaAcid on non-hop or hot culture | blocking diagnostic, no guessed reinterpretation |
 | unresolved old shape, missing physical values, conflicting targets | blocking diagnostic; preserve original for explicit review |
 
-The earlier original fixed-phase design's named blocks and terms informed this grouped draft. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, additional pH checkpoints, raw-water profiles, equipment, water treatment and starter procedures remain separate contract decisions. Recipe-wide prepared-water targets are covered by [WATER.md](WATER.md); their historical source semantics must be checked before migration. New optional ingredient facts are described with examples and source-format mappings in [INGREDIENTS.md](INGREDIENTS.md); historical downcasts reject any unrepresentable new fact. No untyped original values are converted to different meanings or invented. Grouped-format features, including explicit mash transitions, do not masquerade as flat-draft data on reverse translation. Older versions sharing `1.0.0` require a known source pin and separate adapter; never select by marker alone.
+The earlier original fixed-phase design's named blocks and terms informed this grouped format. Original source/style labels can be recorded only when supplied; author contact/address is not portable account metadata. Original efficiency, additional pH checkpoints, raw-water profiles, equipment, water treatment and starter procedures remain separate contract decisions. Recipe-wide prepared-water targets are covered by [WATER.md](WATER.md); their historical source semantics must be checked before migration. New optional ingredient facts are described with examples and source-format mappings in [INGREDIENTS.md](INGREDIENTS.md); historical downcasts reject any unrepresentable new fact. No untyped original values are converted to different meanings or invented. Grouped-format features, including explicit mash transitions, do not masquerade as flat-draft data on reverse translation. Older versions sharing `1.0.0` require a known source pin and separate adapter; never select by marker alone.

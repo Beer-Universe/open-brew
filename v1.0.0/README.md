@@ -1,6 +1,6 @@
-# Open Brew 1.0.0 · current draft
+# Open Brew 1.0.0
 
-**Unreleased draft, not a stable version.** The wire marker is `1.0.0` without a suffix; the schema and documentation in this branch are the current proposed contract. The fact that earlier incompatible fixed-phase and flat drafts also used `1.0.0` is why version alone is not a format discriminator. Require the exact grouped schema with `info` and `process[]`; reject mixed or unidentifiable documents, and use only a selected, exact historical importer. See [Historical imports](#historical-imports). The earlier RC1 deployment remains pinned to its exact historical commit; this draft does not migrate or replace it.
+**Stable specification release.** The wire marker is `1.0.0` without a suffix; the released schema, reference validation and documentation define the canonical contract. The fact that earlier incompatible fixed-phase and flat drafts also used `1.0.0` is why version alone is not a format discriminator. Require the exact grouped schema with `info` and `process[]`; reject mixed or unidentifiable documents, and use only a selected, exact historical importer. See [Historical imports](#historical-imports). Historical deployments remain pinned to their exact commits; publishing this format does not migrate or replace a deployed service.
 
 - [Schema](open-brew-1-0-0.schema.json), [field reference](FIELDS.md), [menschenlesbarer Rezept- und Prozessleitfaden](PROZESS.md), [optionale Zutaten-Fachdaten](INGREDIENTS.md), [water target fields](WATER.md).
 - [Minimal pale ale](open-brew-1-0-0.example.min.json), [optional hop contact and first wort](open-brew-1-0-0.example.json), [multistage fermentation and dry hops](open-brew-1-0-0.staged-fermentation.json), [kettle-sour profile](open-brew-1-0-0.kettle-sour.example.json), [simple decoction](open-brew-1-0-0.decoction-single.example.json), [double decoction](open-brew-1-0-0.decoction-double.example.json), [infusion and thin decoction mash-out](open-brew-1-0-0.decoction-mash-out.example.json), [temperature ramp and bottle conditioning](open-brew-1-0-0.mash-temperature-packaging.example.json), [extract with spice](open-brew-1-0-0.extract.example.json), [partial mash with later extract/sugar additions](open-brew-1-0-0.partial-mash.example.json), [ingredient facts](open-brew-1-0-0.ingredient-facts.example.json), [water targets](open-brew-water-target-example.json). Examples are synthetic format fixtures, not tested brewing instructions.
@@ -73,7 +73,7 @@ Neither the historical format marker nor a resemblance to the current grouped fo
 
 | Source | Explicit adapter |
 |---|---|
-| Current grouped draft `1.0.0` | Validate natively with `SCHEMA`; no automatic conversion |
+| Canonical grouped release `1.0.0` | Validate natively with `SCHEMA`; no automatic conversion |
 | Grouped historical `1.0.0-rc.1` | `rc1_to_current` with historical RC1 pin |
 | Grouped historical `1.0.0-rc.2` | `rc2_to_current` with historical RC2 pin |
 | Historical flat `1.0.0` with `steps[]` | `flat_to_current` with pinned flat schema; validation + explicit mapping |
@@ -81,7 +81,7 @@ Neither the historical format marker nor a resemblance to the current grouped fo
 
 The reference [adapters](../tools/hybrid_conversion.py) retain exact source schema bytes under [historical fixtures](../tools/fixtures/historical/). The RC1↔current and RC2↔current adapters change the version only after source and destination validation; the downcast rejects unsupported mash transitions or other details. `rc_to_draft` refuses to flatten unsupported phases, fields or transitions (including packaging and ramp/end-of-hold details) to the earlier flat draft. `draft_to_rc` remains an explicit historical flat-to-RC1 reference function. These are adapters, not additional canonical stores. Empty legacy addition lists equal absence. Preserve original bytes separately where exact spelling is needed. Never fabricate missing hop masses, volume checkpoints or timing.
 
-All deployment pins must be immutable exact commits/schema blobs; never load the moving draft branch into the deployed runtime. The previous [RC1 schema at its pinned commit](https://github.com/Beer-Universe/open-brew/blob/8e9f1f7e2152c035eb130ebdd02b1774b5fd63e5/v1.0.0/open-brew-1-0-0.schema.json) remains intact. No stable release, external application interoperability or production deployment claim follows from these examples.
+All deployment pins must be immutable exact commits/schema blobs; never load a moving branch into the deployed runtime. The previous [RC1 schema at its pinned commit](https://github.com/Beer-Universe/open-brew/blob/8e9f1f7e2152c035eb130ebdd02b1774b5fd63e5/v1.0.0/open-brew-1-0-0.schema.json) remains intact. No external application interoperability or production deployment claim follows from these examples.
 
 ### Further BeerXML recipe fields and scope
 

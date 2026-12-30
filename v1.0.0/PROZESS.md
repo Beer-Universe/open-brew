@@ -1,6 +1,6 @@
 # Open Brew 1.0.0: Rezeptformat und Brauprozess
 
-**Stand: unveröffentlichter 1.0.0-Entwurf, kein stabil veröffentlichtes V1.** Die Datei verwendet die Versionsmarke ohne Suffix. Hier steht, was der aktuelle Entwurf tatsächlich ausdrücken kann. Die [JSON-Schema-Datei](open-brew-1-0-0.schema.json) und die [Referenzvalidierung](../tools/validate_open_brew.py) sind maßgeblich. Ältere Formate mit derselben Marke werden nur nach expliziter Prüfung gegen ihren eigenen, exakten Vertrag importiert.
+**Stand: Open Brew 1.0.0, stabile Formatspezifikation.** Die Datei verwendet die Versionsmarke ohne Suffix. Hier steht, was das freigegebene Format tatsächlich ausdrücken kann. Die [JSON-Schema-Datei](open-brew-1-0-0.schema.json) und die [Referenzvalidierung](../tools/validate_open_brew.py) sind maßgeblich. Ältere Formate mit derselben Marke werden nur nach expliziter Prüfung gegen ihren eigenen, exakten Vertrag importiert.
 
 ## In zwei Minuten
 
@@ -23,7 +23,7 @@ Wenn Reinheit, Kochverlust oder tatsächliche Gärtemperatur von der Anlage abwe
 | `recipeId` | Ja | Kanonisch kleingeschriebene UUID. Eine Folge von Revisionen behält dieselbe Rezept-ID. Sie identifiziert weder einen Nutzer noch einen tatsächlich gebrauten Sud. |
 | `revision` | Ja | Positive ganze Zahl, maximal 9.007.199.254.740.991. Bei einem neuen Rezept typischerweise `1`. Revisionsvergabe und Konfliktschutz sind Anwendungsaufgaben. |
 | `info` | Ja | Titel und optionale Angaben zum Rezept, siehe unten. |
-| `batch.volume`, `batch.at` | Beide | Positive Zielmenge mit `L` oder `mL`; `at` ist im aktuellen Entwurf genau `"post_boil_hot"`. Keine zweite Sollmenge im Gärbehälter und kein kaltes Volumen auf heimlichem Umrechnungsweg. |
+| `batch.volume`, `batch.at` | Beide | Positive Zielmenge mit `L` oder `mL`; `at` ist im kanonischen Format genau `"post_boil_hot"`. Keine zweite Sollmenge im Gärbehälter und kein kaltes Volumen auf heimlichem Umrechnungsweg. |
 | `targets` | Nein | Optionale Rezeptziele, getrennt von tatsächlichen Messungen. |
 | `process` | Ja | 1–100 geordnete Braublöcke. Nur dieses Array ist der kanonische Ablauf, kein zweites `steps`-Array. |
 | `postBoilHopContact` | Nein | Separate Kontaktzeit nach dem letzten Kochen; siehe unten. |
@@ -141,4 +141,4 @@ Test mit `python3 tools/validate_open_brew.py v1.0.0/open-brew-1-0-0.example.min
 
 Nicht blind nach einer `"1.0.0"`-Marke importieren: Mehrere Vorentwürfe verwendeten sie trotz unterschiedlicher Strukturen. Der aktuelle kanonische Vertrag benötigt `info` und `process[]`; das alte flache `steps[]` und ursprüngliche Festphasenformat sind keine aktuellen Rezepte. Bekannte Vorgänger müssen gegen ihre exakten gepinnten Schemata geprüft werden; vermischte oder unklare Formen werden blockiert. Historische RC1-/RC2-Rezepte werden nur über explizite Adapter übernommen. Die [explizite Mapping-Tabelle](FIELDS.md#explicit-predecessor-mapping) und das [Migrationstool](../tools/hybrid_conversion.py) legen fest, was aus dem dafür gepinnten Vorgänger exakt übernommen werden kann. Es wird keine fehlende Wassermenge, Hopfenmasse oder Zeit abgeleitet. Ist eine Rückübersetzung nicht möglich, bleibt das ursprüngliche Rezept gültig und die Fremdausgabe blockiert mit Diagnose.
 
-**Bewusste Grenzen des aktuellen Entwurfs:** kein allgemeiner Verzweigungsgraph (Split, Parti-Gyle, Blend), keine eigenständige Vorab-Cerealienmaische, keine Rohwasserprofile oder Wasseraufbereitungspläne (optionale Zielwerte für Brauwasser sind vorgesehen), keine portablen Anlage-/Katalog-/Inventarobjekte, keine eingebauten Sudberichte, keine detaillierte Verpackungs-/Druck-/Zwangskarbonisierungssteuerung, keine Gerätefreigabe. Der optionale Abfüllpunkt und die Methodenabsicht ersetzen diese Anlagenparameter nicht. Unterschied zwischen „als freie Notiz dokumentierbar“ und „standardisiert, validierbar und maschinenlesbar“ beachten.
+**Bewusste Grenzen des Formats:** kein allgemeiner Verzweigungsgraph (Split, Parti-Gyle, Blend), keine eigenständige Vorab-Cerealienmaische, keine Rohwasserprofile oder Wasseraufbereitungspläne (optionale Zielwerte für Brauwasser sind vorgesehen), keine portablen Anlage-/Katalog-/Inventarobjekte, keine eingebauten Sudberichte, keine detaillierte Verpackungs-/Druck-/Zwangskarbonisierungssteuerung, keine Gerätefreigabe. Der optionale Abfüllpunkt und die Methodenabsicht ersetzen diese Anlagenparameter nicht. Unterschied zwischen „als freie Notiz dokumentierbar“ und „standardisiert, validierbar und maschinenlesbar“ beachten.

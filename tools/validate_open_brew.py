@@ -1,4 +1,4 @@
-"""Reference validation of the current Open Brew 1.0.0 draft (no network or writes)."""
+"""Reference validation of the released Open Brew 1.0.0 format (no network or writes)."""
 import argparse
 from datetime import datetime
 from decimal import Decimal

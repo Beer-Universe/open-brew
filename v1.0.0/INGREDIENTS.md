@@ -1,4 +1,4 @@
-# Optionale Zutaten-Fachdaten · Open Brew 1.0.0 (Entwurf)
+# Optionale Zutaten-Fachdaten · Open Brew 1.0.0
 
 Rezepte bleiben auch ohne Katalog, Herstellerdaten und Laborwerte gültig. Ein Zutatenname, die richtige Menge und gegebenenfalls das Timing sind ausreichend. Die optionalen Fachdaten sind **rezeptlokale Angaben**, nicht ein vollständiger, eingebetteter Zutatenkatalog. Sie beschreiben, was für genau diese Zugabe bekannt und für das Rezept relevant ist. Kein Feld setzt Internetzugang oder einen bestimmten Herstellerkatalog voraus.
 
@@ -103,4 +103,4 @@ Für bestehende Rezepte mit ausschließlich Namen und Mengen ändert sich nichts
 
 Die aktuellen Referenzadapter akzeptieren alte Dokumente ohne neue Felder unverändert semantisch. Ein Downcast auf RC1, RC2 oder die flache historische Vorlage mit einem neuen Zutatenfeld wird blockiert. Neue externe Konverter oder eine neue Benutzeroberfläche müssen die Felder erst ausdrücklich durchreichen/auswerten. Der symbolische `compile_plan()` gibt die neuen konkreten Zutatenfakten unverändert mit aus; eine gültige Referenz bedeutet nicht, dass die referenzierte Zutat tatsächlich erhältlich oder ihre Zusammensetzung überprüft ist.
 
-Herstellerspezifikationen wie Proteine, Feuchte, Hopfenöle, Beta-/HSI, Hefekultur-Mindest-/Maximaltemperatur, Flokkulation, typische Attenuation, Zellkonzentrationsgarantien und Stammdaten bleiben bewusst außerhalb dieses Entwurfs; ein getrenntes Katalog-/Evidenzmodell ist dafür geeigneter. Der Gärblock enthält die **tatsächlich geplante** Temperatur, nicht die Herstellerempfehlung.
+Herstellerspezifikationen wie Proteine, Feuchte, Hopfenöle, Beta-/HSI, Hefekultur-Mindest-/Maximaltemperatur, Flokkulation, typische Attenuation, Zellkonzentrationsgarantien und Stammdaten bleiben bewusst außerhalb dieses Formats; ein getrenntes Katalog-/Evidenzmodell ist dafür geeigneter. Der Gärblock enthält die **tatsächlich geplante** Temperatur, nicht die Herstellerempfehlung.
