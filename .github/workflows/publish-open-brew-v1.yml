@@ -1,0 +1,35 @@
+name: Publish exact Open Brew 1.0.0 format release
+on:
+  push:
+    branches: [ops/publish-open-brew-v1.0.0]
+    paths: ['.github/workflows/publish-open-brew-v1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'Beer-Universe/open-brew' && github.ref == 'refs/heads/ops/publish-open-brew-v1.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish reviewed immutable format commit, no service deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: fa651773378cad352f6f6a359fcdb48d3b98af00
+        run: |
+          set -euo pipefail
+          repo=Beer-Universe/open-brew
+          test "$(gh api "repos/$repo" --jq .default_branch)" = main
+          test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          test "$(gh api "repos/$repo/contents/v1.0.0/open-brew-1-0-0.schema.json?ref=$TARGET" --jq .sha)" = fc649a339367d05d6bb5605061acc39a2919762b
+          test "$(gh api "repos/$repo/actions/runs/52851228504" --jq .conclusion)" = success
+          gh api "repos/$repo/contents/CHANGELOG.md?ref=$TARGET" --jq .content | base64 -d > notes.md
+          if gh release view v1.0.0 --repo "$repo" >/dev/null 2>&1; then
+            echo "Release already exists; no modification."
+            test "$(gh api "repos/$repo/git/ref/tags/v1.0.0" --jq .object.sha)" = "$TARGET"
+          else
+            if gh api "repos/$repo/git/ref/tags/v1.0.0" >/dev/null 2>&1; then echo "Existing tag: stop for inspection"; exit 1; fi
+            gh release create v1.0.0 --repo "$repo" --target "$TARGET" --title "Open Brew 1.0.0" --notes-file notes.md
+            test "$(gh api "repos/$repo/git/ref/tags/v1.0.0" --jq .object.sha)" = "$TARGET"
+          fi
+          gh release view v1.0.0 --repo "$repo" --json tagName,isDraft,isPrerelease,url
