@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "repository": "Beer-Universe/open-brew",
+  "approved": true,
+  "owner_approval": "owner-approved-exact-first-tranche-20270101",
+  "external_refs_checked": true,
+  "scope": {
+    "anchor": "main",
+    "anchor_sha": "fa651773378cad352f6f6a359fcdb48d3b98af00",
+    "targets": {
+      "draft/open-brew-1.0-ingredients": "961a9e718252634375b9d4d54b9397b1153ef635"
+    }
+  }
+}

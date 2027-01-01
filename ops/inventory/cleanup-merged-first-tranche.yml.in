@@ -1,0 +1,29 @@
+name: Exact approved merged branch cleanup
+on:
+  push:
+    branches: [ops/cleanup-merged-first-tranche-20270101]
+    paths: ['.github/workflows/cleanup-merged-first-tranche.yml']
+permissions: {}
+concurrency:
+  group: exact-cleanup-first-tranche
+  cancel-in-progress: false
+jobs:
+  delete-refs:
+    if: github.repository == 'Beer-Universe/open-brew' && github.event.repository.private == false && github.ref == 'refs/heads/ops/cleanup-merged-first-tranche-20270101' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Offline exact-scope fixtures
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -B tools/test_cleanup_first_tranche.py
+      - name: Revalidate protected anchor and exact targets, then atomic compare-and-delete
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -B tools/cleanup_first_tranche.py
