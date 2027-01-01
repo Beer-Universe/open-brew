@@ -1,9 +1,29 @@
 # Open Brew 1.0.0
 
-**Stable specification release.** The wire marker is `1.0.0` without a suffix; the released schema, reference validation and documentation define the canonical contract. The fact that earlier incompatible fixed-phase and flat drafts also used `1.0.0` is why version alone is not a format discriminator. Require the exact grouped schema with `info` and `process[]`; reject mixed or unidentifiable documents, and use only a selected, exact historical importer. See [Historical imports](#historical-imports). Historical deployments remain pinned to their exact commits; publishing this format does not migrate or replace a deployed service.
+[Back to the project](../README.md) · [Rezept- und Prozessleitfaden (Deutsch)](PROZESS.md) · [Released version](https://github.com/Beer-Universe/open-brew/releases/tag/v1.0.0)
 
-- [Schema](open-brew-1-0-0.schema.json), [field reference](FIELDS.md), [menschenlesbarer Rezept- und Prozessleitfaden](PROZESS.md), [optionale Zutaten-Fachdaten](INGREDIENTS.md), [water target fields](WATER.md).
-- [Minimal pale ale](open-brew-1-0-0.example.min.json), [optional hop contact and first wort](open-brew-1-0-0.example.json), [multistage fermentation and dry hops](open-brew-1-0-0.staged-fermentation.json), [kettle-sour profile](open-brew-1-0-0.kettle-sour.example.json), [simple decoction](open-brew-1-0-0.decoction-single.example.json), [double decoction](open-brew-1-0-0.decoction-double.example.json), [infusion and thin decoction mash-out](open-brew-1-0-0.decoction-mash-out.example.json), [temperature ramp and bottle conditioning](open-brew-1-0-0.mash-temperature-packaging.example.json), [extract with spice](open-brew-1-0-0.extract.example.json), [partial mash with later extract/sugar additions](open-brew-1-0-0.partial-mash.example.json), [ingredient facts](open-brew-1-0-0.ingredient-facts.example.json), [water targets](open-brew-water-target-example.json). Examples are synthetic format fixtures, not tested brewing instructions.
+This is the technical specification for the **stable Open Brew 1.0.0 recipe format**. The project overview explains the shape at a glance; the following sections define exactly what the fields mean, how to validate them and where conversion or device execution needs extra information.
+
+Start with the [JSON Schema](open-brew-1-0-0.schema.json) and the [field reference](FIELDS.md). If you are new to the format, the [minimal pale ale](open-brew-1-0-0.example.min.json) shows an entire recipe without optional catalogue data. The [German brewing guide](PROZESS.md) walks through the same recipe in plain language. Optional data have separate guides: [ingredient facts (German)](INGREDIENTS.md) and [water chemistry targets](WATER.md).
+
+The wire marker is `1.0.0` without a suffix; the released schema, reference validation and documentation define the canonical contract. Earlier incompatible fixed-phase and flat drafts also used `1.0.0`, so version alone is not a format discriminator. Require the exact grouped schema with `info` and `process[]`; reject mixed or unidentifiable documents, and use only a selected, exact historical importer. See [Historical imports](#historical-imports). Historical deployments remain pinned to their exact commits; publishing this format does not migrate or replace a deployed service.
+
+## Examples
+
+Each linked file is a complete JSON document. Choose the example closest to what you brew or what your integration needs to represent:
+
+| Brewing scenario | Example |
+|---|---|
+| Simple mash, boil and fermentation | [Minimal pale ale](open-brew-1-0-0.example.min.json) |
+| First wort and optional post-boil hop contact | [Expanded pale ale](open-brew-1-0-0.example.json) |
+| Multiple fermentation stages and dry hopping | [Staged fermentation](open-brew-1-0-0.staged-fermentation.json) |
+| Kettle souring | [Kettle-sour profile](open-brew-1-0-0.kettle-sour.example.json) |
+| Mash transitions and decoction | [Single decoction](open-brew-1-0-0.decoction-single.example.json) · [Double decoction](open-brew-1-0-0.decoction-double.example.json) · [Infusion and thin decoction mash-out](open-brew-1-0-0.decoction-mash-out.example.json) |
+| Ramps, expected mash temperatures and bottle conditioning | [Temperature and packaging](open-brew-1-0-0.mash-temperature-packaging.example.json) |
+| Extract and partial mash | [Extract with spice](open-brew-1-0-0.extract.example.json) · [Partial mash, later extract and sugar additions](open-brew-1-0-0.partial-mash.example.json) |
+| Optional brewing facts | [Ingredient facts](open-brew-1-0-0.ingredient-facts.example.json) · [Water targets](open-brew-water-target-example.json) |
+
+These are synthetic format fixtures, not tested brewing instructions. They illustrate the data contract, not device compatibility or other applications' support for the format.
 
 ## Canonical representation
 
@@ -47,7 +67,7 @@ Optional `carbonation` in the packaging block records the associated method, **n
 - `forced`: external CO₂, optionally carbonation temperature; no priming agent.
 - `none`: no additional packaging-related carbonation planned, not a claim of zero dissolved CO₂ or a restriction on earlier carbonation.
 
-Leaving out the entire `carbonation` object means unspecified. The carbonation temperature is not the filling temperature or the temperature of subsequent conditioning. The method is associated intent, not a promise of the exact relative gas-transfer or enzymatic timing; pressurised active fermentation, staged transfers between package types, pressure settings and actual CO₂ remain outside this bounded draft. Never calculate priming grams or pressure from the target without the necessary measurements/equipment. The reference compiler marks packaging as requiring a supported operator/profile. The [BeerXML recipe table](https://www.beerxml.com/beerxml.htm) distinguishes `CARBONATION`, `FORCED_CARBONATION`, `PRIMING_SUGAR_NAME` and `AGE` after bottling; `CARBONATION_TEMP` is ambiguous between bottling and forced carbonation unless method/context is verified. Don't infer a package from a CO₂ target alone or copy its priming equivalence/factor into a dose.
+Leaving out the entire `carbonation` object means unspecified. The carbonation temperature is not the filling temperature or the temperature of subsequent conditioning. The method is associated intent, not a promise of the exact relative gas-transfer or enzymatic timing; pressurised active fermentation, staged transfers between package types, pressure settings and actual CO₂ remain outside this bounded profile. Never calculate priming grams or pressure from the target without the necessary measurements/equipment. The reference compiler marks packaging as requiring a supported operator/profile. The [BeerXML recipe table](https://www.beerxml.com/beerxml.htm) distinguishes `CARBONATION`, `FORCED_CARBONATION`, `PRIMING_SUGAR_NAME` and `AGE` after bottling; `CARBONATION_TEMP` is ambiguous between bottling and forced carbonation unless method/context is verified. Don't infer a package from a CO₂ target alone or copy its priming equivalence/factor into a dose.
 
 Each ingredient belongs to its typed list, `grist` (initial mash), `fermentables` (later additions), `hops`, `cultures`, or `otherAdditions`. `firstWortHops` belongs to the first extracted wort, not the end of sparging. A firstWort marker can hold other additions or metadata; direct firstWortHops alone also declares that activity. Ingredient names are human labels, not globally unique keys. All typed additions may optionally name a manufacturer and provide an exact, namespaced `productRef`; neither replaces the human name. Fermentables may carry `material`, a basis-qualified `extractYield` and appropriate malt/grain `diastaticPower`; hops may carry `form`; cultures may carry `form`, independently identified `strainRef` and a planned total `viableCellCount`. A viable cell count supplements, never replaces, the mass/volume dose. Alpha-acid content belongs only on hops and malt color only on fermentables. Numeric facts remain recipe-local and are never inferred from product names, manufacturer defaults or quantity units. [Units, validation and conversion limits](INGREDIENTS.md). Hot-side culture additions are allowed in explicit souring, not accidentally counted as alcoholic fermentation.
 

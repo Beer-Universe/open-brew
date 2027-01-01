@@ -1,5 +1,7 @@
 # Open Brew 1.0.0: Rezeptformat und Brauprozess
 
+[Zur Projektübersicht (Englisch)](../README.md) · [Alle Rezeptbeispiele](README.md#examples) · [Feldreferenz (Englisch)](FIELDS.md)
+
 **Stand: Open Brew 1.0.0, stabile Formatspezifikation.** Die Datei verwendet die Versionsmarke ohne Suffix. Hier steht, was das freigegebene Format tatsächlich ausdrücken kann. Die [JSON-Schema-Datei](open-brew-1-0-0.schema.json) und die [Referenzvalidierung](../tools/validate_open_brew.py) sind maßgeblich. Ältere Formate mit derselben Marke werden nur nach expliziter Prüfung gegen ihren eigenen, exakten Vertrag importiert.
 
 ## In zwei Minuten

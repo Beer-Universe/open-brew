@@ -1,4 +1,8 @@
-# Open Brew 1.0.0 fields
+# Open Brew 1.0.0 field reference
+
+[Format overview](README.md) · [Minimal recipe example](open-brew-1-0-0.example.min.json) · [Rezeptleitfaden (Deutsch)](PROZESS.md)
+
+Use this table when reading or writing a recipe. The first rows describe the whole document; the following rows describe the phase blocks and their ingredients. The `process[]` order is significant. Each quantity is a value plus its unit; planned targets and actual brew measurements are different things. For required fields, allowed values and exact structural rules, use the [JSON Schema](open-brew-1-0-0.schema.json) and [reference validator](../tools/validate_open_brew.py).
 
 | Scope | Field | Meaning |
 |---|---|---|

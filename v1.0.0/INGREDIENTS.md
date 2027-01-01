@@ -1,5 +1,7 @@
 # Optionale Zutaten-Fachdaten · Open Brew 1.0.0
 
+[Rezeptleitfaden](PROZESS.md) · [Beispiel mit Zutaten-Fachdaten](open-brew-1-0-0.ingredient-facts.example.json) · [Feldreferenz (Englisch)](FIELDS.md)
+
 Rezepte bleiben auch ohne Katalog, Herstellerdaten und Laborwerte gültig. Ein Zutatenname, die richtige Menge und gegebenenfalls das Timing sind ausreichend. Die optionalen Fachdaten sind **rezeptlokale Angaben**, nicht ein vollständiger, eingebetteter Zutatenkatalog. Sie beschreiben, was für genau diese Zugabe bekannt und für das Rezept relevant ist. Kein Feld setzt Internetzugang oder einen bestimmten Herstellerkatalog voraus.
 
 ## Identität und Dosierung

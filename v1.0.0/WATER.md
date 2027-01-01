@@ -1,5 +1,7 @@
 # Water chemistry targets (Open Brew 1.0.0)
 
+[Format overview](README.md) · [Complete water-target example](open-brew-water-target-example.json) · [Field reference](FIELDS.md)
+
 A recipe can optionally define **what water it calls for**, not how to make that water. Record it in `targets.water`. It applies to the prepared brewing water immediately before contact with grist or wort (`at: "before_grist_or_wort_contact"`), not to raw source water, mash, or finished beer.
 
 One profile describes the recipe's brewing liquor as a whole; the same target applies to the principal and sparge water if both are called for. Do not average separate water profiles into a recipe target. Separate targets per addition or material stream are not modelled. If a distinct stage must be documented, don't invent a common profile; describe the distinction in recipe notes.
